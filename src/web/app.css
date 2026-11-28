@@ -2,7 +2,6 @@
 
 @import "@uppy/core/dist/style.min.css";
 @import "@uppy/dashboard/dist/style.min.css";
-
 @import "tippy.js/dist/tippy.css";
 
 @import "./theme.css";
