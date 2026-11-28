@@ -1,6 +1,7 @@
+
 {
-  "name": "PicHost",
-  "short_name": "PicHost",
+  "name": "MediaHost",
+  "short_name": "MediaHost",
   "description": "Self-hosted image, GIF and video hosting gateway with 30 upload targets.",
   "start_url": "/",
   "scope": "/",
