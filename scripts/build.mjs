@@ -19,6 +19,7 @@ const root = path.resolve(
 )
 
 const require = createRequire(import.meta.url)
+
 const twDir = path.dirname(
   require.resolve('tailwindcss/package.json')
 )
@@ -29,9 +30,8 @@ const outDir = path.join(root, 'public/assets')
 function walk(dir, files = []) {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name)
-    const stat = statSync(full)
 
-    if (stat.isDirectory()) {
+    if (statSync(full).isDirectory()) {
       walk(full, files)
     } else if (/\.(html|js)$/.test(name)) {
       files.push(full)
@@ -47,11 +47,16 @@ async function loadStylesheet(id, base) {
   if (id === 'tailwindcss') {
     file = path.join(twDir, 'index.css')
   } else if (id.startsWith('tailwindcss/')) {
-    file = path.join(twDir, id.slice('tailwindcss/'.length))
+    file = path.join(
+      twDir,
+      id.slice('tailwindcss/'.length)
+    )
 
     if (!path.extname(file)) {
       file += '.css'
     }
+  } else if (id === 'gooey-toast/styles.css') {
+    file = require.resolve(id)
   } else {
     file = path.resolve(base, id)
   }
@@ -81,10 +86,8 @@ for (const file of walk(webDir)) {
   }
 }
 
-const entry = path.join(webDir, 'app.css')
-
 const compiler = await compile(
-  readFileSync(entry, 'utf8'),
+  readFileSync(path.join(webDir, 'app.css'), 'utf8'),
   {
     base: webDir,
     loadStylesheet,
@@ -123,7 +126,6 @@ const js = result.outputFiles[0].text
 
 mkdirSync(outDir, { recursive: true })
 
-// Remove only previous generated application bundles.
 for (const name of readdirSync(outDir)) {
   if (
     /^app\.[0-9a-f]{10}\.(css|js)$/.test(name) ||
@@ -138,25 +140,15 @@ for (const name of readdirSync(outDir)) {
 const cssName = `app.${hash(css)}.css`
 const jsName = `app.${hash(js)}.js`
 
-writeFileSync(
-  path.join(outDir, cssName),
-  css
-)
+writeFileSync(path.join(outDir, cssName), css)
+writeFileSync(path.join(outDir, jsName), js)
 
-writeFileSync(
-  path.join(outDir, jsName),
-  js
-)
-
-const templatePath = path.join(
-  webDir,
-  'index.template.html'
-)
-
-const html = readFileSync(
-  templatePath,
+const template = readFileSync(
+  path.join(webDir, 'index.template.html'),
   'utf8'
 )
+
+const html = template
   .replaceAll('__CSS__', cssName)
   .replaceAll('__JS__', jsName)
 
@@ -175,7 +167,7 @@ writeFileSync(
 const kb = text =>
   `${(Buffer.byteLength(text) / 1024).toFixed(1)} KiB`
 
-console.log('Frontend build completed successfully.')
+console.log('MediaHost build completed successfully.')
 console.log(`CSS: ${cssName} (${kb(css)})`)
 console.log(`JS:  ${jsName} (${kb(js)})`)
 console.log(`Tailwind candidates: ${candidates.size}`)
