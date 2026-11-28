@@ -1,4 +1,3 @@
-
 FROM node:22-slim
 
 ENV NODE_ENV=production
@@ -7,9 +6,10 @@ WORKDIR /app
 
 COPY package.json ./
 
-RUN npm install --no-audit --no-fund
+RUN npm install --include=dev --no-audit --no-fund
 
 COPY server.js ./
+COPY scripts ./scripts
 COPY src ./src
 COPY api ./api
 COPY public ./public
