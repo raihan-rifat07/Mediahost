@@ -4,18 +4,21 @@ ENV NODE_ENV=production
 
 WORKDIR /app
 
+# Install dependencies, including build tools
 COPY package.json ./
-
 RUN npm install --include=dev --no-audit --no-fund
 
+# Copy application source
 COPY server.js ./
 COPY scripts ./scripts
 COPY src ./src
 COPY api ./api
 COPY public ./public
 
+# Build frontend assets from latest source
 RUN npm run build
 
+# Remove development dependencies after build
 RUN npm prune --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
