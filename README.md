@@ -1,8 +1,8 @@
-<div align="center">
+ <div align="center">
 
-<img src="public/assets/logo.png" width="104" alt="PicHost logo" />
+<img src="public/assets/logo.png" width="104" alt="MediaHost logo" />
 
-# PicHost
+# MediaHost
 
 **Your own upload gateway for images, GIFs, videos and files. 30 hosts, one fast interface, one simple API.**
 
@@ -18,7 +18,7 @@
 
 <br />
 
-<img src="docs/screenshots/upload-results.png" alt="PicHost on desktop" width="100%" />
+<img src="docs/screenshots/upload-results.png" alt="MediaHost on desktop" width="100%" />
 
 </div>
 
@@ -26,7 +26,7 @@
 
 ## Overview
 
-PicHost merges two excellent open source projects into a deployable web service:
+MediaHost merges two excellent open source projects into a deployable web service:
 
 - the **upload engine of [imgup](https://github.com/DeadNews/imgup)** (30 hosts, link formats, captioned thumbnails, parallel uploads), rewritten in dependency-free Node.js and extended to every file type, and
 - the **interface of [PicList](https://github.com/Kuingsmile/PicList)** (sidebar layout, upload card, gallery, PicBed switcher, themes), rebuilt as a fast English-only web app with a dedicated mobile layout.
@@ -38,7 +38,7 @@ The Electron desktop shell and the Rust command line of the originals are intent
 | | |
 |---|---|
 | **Every file type** | Images (PNG, JPEG, GIF, WebP, AVIF, HEIC, SVG…), video (MP4, WebM, MOV, MKV…), audio, documents and archives. Types are detected from the file bytes, not only the extension. |
-| **30 upload targets** | Catbox, Imgur, ImgBB, Cloudinary, Gofile, Pixeldrain, Uploadcare and 23 more. Each host declares what it accepts and PicHost blocks mismatches with a clear message. |
+| **30 upload targets** | Catbox, Imgur, ImgBB, Cloudinary, Gofile, Pixeldrain, Uploadcare and 23 more. Each host declares what it accepts and MediaHost blocks mismatches with a clear message. |
 | **Real host logos** | Every host shows its own logo, loaded from a bundled copy, then from the site's favicon, then from a lettered fallback. |
 | **Two layouts, one design** | A collapsible **side menu** on desktop and a **floating action bar** on phones with a centre Upload button, a compact top bar, bottom-sheet pickers and hide-on-scroll behaviour. |
 | **Gallery** | Grid or table, video and audio previews, file tiles, search by name or URL, filters for host, file type and date, multi-select, batch copy, batch URL rewrite, lightbox with a real video player. |
@@ -92,8 +92,8 @@ The Electron desktop shell and the Rust command line of the originals are intent
 Requirements: **Node.js 20 or newer**.
 
 ```bash
-git clone https://github.com/YOUR_USER/pichost.git
-cd pichost
+git clone https://github.com/YOUR_USER/Mediahost.git
+cd Mediahost
 npm install
 cp .env.example .env
 npm start
@@ -101,7 +101,7 @@ npm start
 
 Open **http://localhost:3000**. Catbox, Gofile and the other anonymous hosts work immediately. For keyed hosts open **PicBed**, choose the host and paste its API key, or put it in `.env`.
 
-> `npm install` fetches `sharp` (optional, thumbnails only). If it cannot be installed PicHost still runs and simply disables the thumbnail option.
+> `npm install` fetches `sharp` (optional, thumbnails only). If it cannot be installed MediaHost still runs and simply disables the thumbnail option.
 
 ### Bundle the real host logos (optional, recommended)
 
@@ -113,7 +113,7 @@ Downloads every host's favicon into `public/assets/hosts/` so logos are served f
 
 ## File type support
 
-PicHost detects the real type of every file from its first bytes and falls back to the file name and the browser's declared type.
+MediaHost detects the real type of every file from its first bytes and falls back to the file name and the browser's declared type.
 
 | Kind | Examples | Link formats |
 |---|---|---|
@@ -130,7 +130,7 @@ Hosts differ in what they allow, so every host has an **accepts** level shown as
 | **Images + video** | Pictures, GIFs and video clips | Imgur, Imgchest, ThumbSnap |
 | **Images** | Pictures and GIFs only | the remaining 17 hosts |
 
-If you pick a host that cannot take a file, PicHost refuses it up front (`415`) and suggests hosts that can. The levels follow each service's published behaviour and can change on their side; use **PicBed → host → Save & test upload** to confirm a host with your own account.
+If you pick a host that cannot take a file, MediaHost refuses it up front (`415`) and suggests hosts that can. The levels follow each service's published behaviour and can change on their side; use **PicBed → host → Save & test upload** to confirm a host with your own account.
 
 Thumbnails apply to images only. For videos and files the thumbnail option is skipped without failing the upload.
 
@@ -157,7 +157,7 @@ npm i -g vercel
 vercel --prod
 ```
 
-Vercel caps request bodies at about 4.5 MB, so PicHost lowers its limit to **4 MB** there and the interface compresses larger *images* in the browser automatically. **Videos and other large files need Render, Railway, Docker or a VPS.**
+Vercel caps request bodies at about 4.5 MB, so MediaHost lowers its limit to **4 MB** there and the interface compresses larger *images* in the browser automatically. **Videos and other large files need Render, Railway, Docker or a VPS.**
 
 ### Railway
 
@@ -166,8 +166,8 @@ Create a project from the repository. `railway.json` already holds the start com
 ### Docker
 
 ```bash
-docker build -t pichost .
-docker run -d --name pichost -p 3000:3000 --env-file .env pichost
+docker build -t mediahost .
+docker run -d --name mediahost -p 3000:3000 --env-file .env mediahost
 ```
 
 ### Any VPS
@@ -362,7 +362,7 @@ flowchart LR
   end
   B -->|multipart + X-Host-Keys| API
   C -->|multipart · raw · JSON| API
-  subgraph PicHost
+  subgraph MediaHost
     API[HTTP handler<br/>auth · rate limit · parsing] --> U[Upload service<br/>type detection · host rules]
     U --> T[Thumbnail maker]
     U --> P[30 provider adapters]
@@ -377,8 +377,8 @@ The same handler runs under `server.js` (Render, Railway, Docker, VPS) and under
 
 ## Project structure
 
-```
-pichost/
+```text
+mediahost/
 ├── server.js                 Node server: static files + API
 ├── api/                      Vercel serverless entry points
 ├── src/
@@ -452,7 +452,7 @@ Third-party hosts have their own terms of service and retention policies. You ar
 
 ## Credits
 
-PicHost stands on the shoulders of [PicList](https://github.com/Kuingsmile/PicList) by Kuingsmile and [imgup](https://github.com/DeadNews/imgup) by DeadNews, both MIT licensed. Icons by [Lucide](https://lucide.dev). Host names and logos belong to their respective owners. See [NOTICE.md](NOTICE.md).
+MediaHost stands on the shoulders of [PicList](https://github.com/Kuingsmile/PicList) by Kuingsmile and [imgup](https://github.com/DeadNews/imgup) by DeadNews, both MIT licensed. Icons by [Lucide](https://lucide.dev). Host names and logos belong to their respective owners. See [NOTICE.md](NOTICE.md).
 
 ## License
 
