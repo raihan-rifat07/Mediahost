@@ -43,10 +43,10 @@ function view(config) {
   return `<main class="h-full overflow-auto bg-bg-tertiary text-main" aria-labelledby="about-title">
     <div class="mx-auto flex min-h-full w-full max-w-[640px] flex-col gap-4 px-6 pt-7 pb-8 max-[420px]:px-4">
       <header class="mb-1 flex items-center gap-5 max-[420px]:gap-4">
-        <img src="/assets/logo.png" alt="" width="72" height="72" class="shrink-0 rounded-full max-[420px]:h-[56px] max-[420px]:w-[56px]" />
+        <img src="/assets/logo.png" alt="MediaHost" width="72" height="72" class="shrink-0 rounded-full max-[420px]:h-[56px] max-[420px]:w-[56px]" />
         <div class="min-w-0">
           <div class="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-            <h1 id="about-title" class="m-0 text-[28px] leading-tight font-[650] tracking-[-0.5px]">PicHost</h1>
+            <h1 id="about-title" class="m-0 text-[28px] leading-tight font-[650] tracking-[-0.5px]">MediaHost</h1>
           </div>
           <p class="m-0 text-sm leading-relaxed text-secondary">A self-hosted image hosting gateway with ${config.hostCount} upload targets, a drag-and-drop gallery and a simple HTTP API.</p>
         </div>
@@ -56,7 +56,7 @@ function view(config) {
         <div class="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg bg-success/10 text-success" aria-hidden="true">${icon('checkCircle', 18)}</div>
         <div class="min-w-[180px] flex-1">
           <h2 class="m-0 text-sm font-semibold">Server is online</h2>
-          <p class="m-0 mt-0.5 text-xs leading-relaxed text-secondary">Running on ${esc(config.platform)} with ${config.hostCount} picbeds ready to configure.</p>
+          <p class="m-0 mt-0.5 text-xs leading-relaxed text-secondary">MediaHost is running on ${esc(config.platform)} with ${config.hostCount} upload targets ready to configure.</p>
         </div>
         ${button({ type: 'secondary', iconName: 'refresh', text: 'Check again', attrs: 'data-recheck' })}
       </section>
