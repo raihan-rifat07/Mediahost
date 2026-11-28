@@ -8,7 +8,6 @@ import {
   statSync,
   mkdirSync,
   rmSync,
-  existsSync,
 } from 'node:fs'
 import crypto from 'node:crypto'
 import path from 'node:path'
@@ -42,116 +41,6 @@ function walk(dir, files = []) {
   return files
 }
 
-/**
- * Resolve package root without relying on CSS subpath exports.
- */
-function resolvePackageRoot(packageName, base) {
-  const searchPaths = [base, root]
-
-  try {
-    const packageJson = require.resolve(
-      `${packageName}/package.json`,
-      { paths: searchPaths }
-    )
-
-    return path.dirname(packageJson)
-  } catch {}
-
-  try {
-    const entry = require.resolve(
-      packageName,
-      { paths: searchPaths }
-    )
-
-    let current = path.dirname(entry)
-
-    while (current !== path.dirname(current)) {
-      const packageJson = path.join(
-        current,
-        'package.json'
-      )
-
-      if (existsSync(packageJson)) {
-        const data = JSON.parse(
-          readFileSync(packageJson, 'utf8')
-        )
-
-        if (data.name === packageName) {
-          return current
-        }
-      }
-
-      current = path.dirname(current)
-    }
-  } catch {}
-
-  throw new Error(
-    `Unable to find installed package "${packageName}". ` +
-    `Install it using npm install ${packageName}.`
-  )
-}
-
-/**
- * Resolve CSS imports from node_modules.
- */
-function resolvePackageStylesheet(id, base) {
-  const parts = id.split('/')
-
-  const packageName = id.startsWith('@')
-    ? parts.slice(0, 2).join('/')
-    : parts[0]
-
-  const subpath = id
-    .slice(packageName.length)
-    .replace(/^\/+/, '')
-
-  const packageRoot = resolvePackageRoot(
-    packageName,
-    base
-  )
-
-  const candidates = []
-
-  if (subpath) {
-    const requested = path.resolve(
-      packageRoot,
-      subpath
-    )
-
-    candidates.push(requested)
-
-    if (!path.extname(requested)) {
-      candidates.push(`${requested}.css`)
-      candidates.push(path.join(requested, 'index.css'))
-    }
-  } else {
-    candidates.push(
-      path.join(packageRoot, 'style.css'),
-      path.join(packageRoot, 'styles.css'),
-      path.join(packageRoot, 'dist/style.css'),
-      path.join(packageRoot, 'dist/styles.css')
-    )
-  }
-
-  for (const candidate of candidates) {
-    if (
-      candidate.startsWith(packageRoot + path.sep) &&
-      existsSync(candidate) &&
-      statSync(candidate).isFile()
-    ) {
-      return candidate
-    }
-  }
-
-  throw new Error(
-    `CSS file "${id}" was not found inside package "${packageName}". ` +
-    `Checked: ${candidates.join(', ')}`
-  )
-}
-
-/**
- * Tailwind CSS stylesheet loader.
- */
 async function loadStylesheet(id, base) {
   let file
 
@@ -166,22 +55,10 @@ async function loadStylesheet(id, base) {
     if (!path.extname(file)) {
       file += '.css'
     }
-  } else if (
-    id.startsWith('.') ||
-    path.isAbsolute(id)
-  ) {
-    file = path.resolve(base, id)
+  } else if (id === 'gooey-toast/styles.css') {
+    file = require.resolve(id)
   } else {
-    file = resolvePackageStylesheet(id, base)
-  }
-
-  if (
-    !existsSync(file) ||
-    !statSync(file).isFile()
-  ) {
-    throw new Error(
-      `Stylesheet does not exist: ${file}`
-    )
+    file = path.resolve(base, id)
   }
 
   return {
@@ -197,7 +74,6 @@ const hash = text =>
     .digest('hex')
     .slice(0, 10)
 
-// Collect Tailwind class candidates.
 const candidates = new Set()
 
 for (const file of walk(webDir)) {
@@ -210,15 +86,8 @@ for (const file of walk(webDir)) {
   }
 }
 
-console.log('Building MediaHost frontend...')
-console.log('Resolving CSS dependencies...')
-
-// Compile Tailwind and external CSS imports.
 const compiler = await compile(
-  readFileSync(
-    path.join(webDir, 'app.css'),
-    'utf8'
-  ),
+  readFileSync(path.join(webDir, 'app.css'), 'utf8'),
   {
     base: webDir,
     loadStylesheet,
@@ -237,10 +106,6 @@ const css = (
   })
 ).code
 
-console.log('CSS compilation completed.')
-console.log('Bundling JavaScript...')
-
-// Bundle application JavaScript.
 const result = await bundle({
   entryPoints: [
     path.join(webDir, 'js/main.js'),
@@ -254,19 +119,13 @@ const result = await bundle({
 })
 
 if (!result.outputFiles?.length) {
-  throw new Error(
-    'JavaScript bundle was not generated.'
-  )
+  throw new Error('JavaScript bundle was not generated.')
 }
 
 const js = result.outputFiles[0].text
 
-// Prepare output directory.
-mkdirSync(outDir, {
-  recursive: true,
-})
+mkdirSync(outDir, { recursive: true })
 
-// Remove previous generated assets.
 for (const name of readdirSync(outDir)) {
   if (
     /^app\.[0-9a-f]{10}\.(css|js)$/.test(name) ||
@@ -278,21 +137,12 @@ for (const name of readdirSync(outDir)) {
   }
 }
 
-// Generate hashed asset names.
 const cssName = `app.${hash(css)}.css`
 const jsName = `app.${hash(js)}.js`
 
-writeFileSync(
-  path.join(outDir, cssName),
-  css
-)
+writeFileSync(path.join(outDir, cssName), css)
+writeFileSync(path.join(outDir, jsName), js)
 
-writeFileSync(
-  path.join(outDir, jsName),
-  js
-)
-
-// Update HTML template.
 const template = readFileSync(
   path.join(webDir, 'index.template.html'),
   'utf8'
@@ -306,9 +156,7 @@ if (
   html.includes('__CSS__') ||
   html.includes('__JS__')
 ) {
-  throw new Error(
-    'HTML asset placeholders were not replaced.'
-  )
+  throw new Error('HTML asset placeholders were not replaced.')
 }
 
 writeFileSync(
@@ -319,9 +167,7 @@ writeFileSync(
 const kb = text =>
   `${(Buffer.byteLength(text) / 1024).toFixed(1)} KiB`
 
-console.log('')
 console.log('MediaHost build completed successfully.')
 console.log(`CSS: ${cssName} (${kb(css)})`)
 console.log(`JS:  ${jsName} (${kb(js)})`)
 console.log(`Tailwind candidates: ${candidates.size}`)
-console.log('')
