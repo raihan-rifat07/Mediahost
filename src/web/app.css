@@ -1,11 +1,13 @@
 @import "tailwindcss";
-@import "@uppy/core/css/style.min.css";
-@import "@uppy/dashboard/css/style.min.css";
+
+@import "@uppy/core/dist/style.min.css";
+@import "@uppy/dashboard/dist/style.min.css";
+
 @import "tippy.js/dist/tippy.css";
+
 @import "./theme.css";
 @import "./utilities.css";
 @import "./layout.css";
-
 @layer base {
   body {
     @apply m-0 h-full w-full overflow-hidden bg-bg p-0 font-[inherit] text-main;
