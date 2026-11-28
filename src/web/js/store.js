@@ -1,6 +1,6 @@
 import { bus } from './ui/dom.js'
 
-const SETTINGS_KEY = 'pichost.settings.v1'
+const SETTINGS_KEY = 'pichost.settings'
 
 export const DEFAULTS = {
   theme: 'system',
