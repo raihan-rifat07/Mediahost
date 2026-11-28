@@ -16,6 +16,9 @@
     "logos": "node scripts/fetch-logos.mjs",
     "images": "node scripts/make-images.mjs"
   },
+  "dependencies": {
+    "gooey-toast": "^0.2.2"
+  },
   "optionalDependencies": {
     "sharp": "^0.35.4"
   },
