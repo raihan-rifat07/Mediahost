@@ -41,6 +41,16 @@ function walk(dir, files = []) {
   return files
 }
 
+/**
+ * Resolve Tailwind and external package stylesheets.
+ * Supports:
+ * - tailwindcss
+ * - gooey-toast
+ * - @uppy/core
+ * - @uppy/dashboard
+ * - tippy.js
+ * - relative CSS imports
+ */
 async function loadStylesheet(id, base) {
   let file
 
@@ -55,10 +65,23 @@ async function loadStylesheet(id, base) {
     if (!path.extname(file)) {
       file += '.css'
     }
-  } else if (id === 'gooey-toast/styles.css') {
-    file = require.resolve(id)
-  } else {
+  } else if (
+    id.startsWith('.') ||
+    path.isAbsolute(id)
+  ) {
     file = path.resolve(base, id)
+  } else {
+    try {
+      file = require.resolve(id, {
+        paths: [base, root],
+      })
+    } catch (error) {
+      throw new Error(
+        `Unable to resolve stylesheet "${id}". ` +
+        `Make sure the package is installed. ` +
+        `Original error: ${error.message}`
+      )
+    }
   }
 
   return {
@@ -74,6 +97,7 @@ const hash = text =>
     .digest('hex')
     .slice(0, 10)
 
+// Collect Tailwind class candidates.
 const candidates = new Set()
 
 for (const file of walk(webDir)) {
@@ -86,8 +110,12 @@ for (const file of walk(webDir)) {
   }
 }
 
+// Compile Tailwind and external CSS imports.
 const compiler = await compile(
-  readFileSync(path.join(webDir, 'app.css'), 'utf8'),
+  readFileSync(
+    path.join(webDir, 'app.css'),
+    'utf8'
+  ),
   {
     base: webDir,
     loadStylesheet,
@@ -106,6 +134,7 @@ const css = (
   })
 ).code
 
+// Bundle application JavaScript.
 const result = await bundle({
   entryPoints: [
     path.join(webDir, 'js/main.js'),
@@ -119,13 +148,19 @@ const result = await bundle({
 })
 
 if (!result.outputFiles?.length) {
-  throw new Error('JavaScript bundle was not generated.')
+  throw new Error(
+    'JavaScript bundle was not generated.'
+  )
 }
 
 const js = result.outputFiles[0].text
 
-mkdirSync(outDir, { recursive: true })
+// Prepare output directory.
+mkdirSync(outDir, {
+  recursive: true,
+})
 
+// Remove previous generated assets.
 for (const name of readdirSync(outDir)) {
   if (
     /^app\.[0-9a-f]{10}\.(css|js)$/.test(name) ||
@@ -137,12 +172,21 @@ for (const name of readdirSync(outDir)) {
   }
 }
 
+// Generate hashed asset names.
 const cssName = `app.${hash(css)}.css`
 const jsName = `app.${hash(js)}.js`
 
-writeFileSync(path.join(outDir, cssName), css)
-writeFileSync(path.join(outDir, jsName), js)
+writeFileSync(
+  path.join(outDir, cssName),
+  css
+)
 
+writeFileSync(
+  path.join(outDir, jsName),
+  js
+)
+
+// Update HTML template.
 const template = readFileSync(
   path.join(webDir, 'index.template.html'),
   'utf8'
@@ -156,7 +200,9 @@ if (
   html.includes('__CSS__') ||
   html.includes('__JS__')
 ) {
-  throw new Error('HTML asset placeholders were not replaced.')
+  throw new Error(
+    'HTML asset placeholders were not replaced.'
+  )
 }
 
 writeFileSync(
@@ -167,7 +213,9 @@ writeFileSync(
 const kb = text =>
   `${(Buffer.byteLength(text) / 1024).toFixed(1)} KiB`
 
+console.log('')
 console.log('MediaHost build completed successfully.')
 console.log(`CSS: ${cssName} (${kb(css)})`)
 console.log(`JS:  ${jsName} (${kb(js)})`)
 console.log(`Tailwind candidates: ${candidates.size}`)
+console.log('')
