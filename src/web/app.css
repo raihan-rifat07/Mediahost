@@ -1,8 +1,30 @@
 @import "tailwindcss";
-@import "gooey-toast/dist/style.css";
+
+@import "@uppy/core/dist/style.min.css";
+@import "@uppy/dashboard/dist/style.min.css";
+@import "tippy.js/dist/tippy.css";
+
 @import "./theme.css";
 @import "./utilities.css";
 @import "./layout.css";
+
+/* Toast Notifications */
+@layer components {
+  .gooey-toast,
+  [data-gooey-toast],
+  [data-sonner-toast] {
+    z-index: 99999;
+    font-family: inherit;
+    color: var(--color-text-primary);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+}
+
 @layer base {
   body {
     @apply m-0 h-full w-full overflow-hidden bg-bg p-0 font-[inherit] text-main;
