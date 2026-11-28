@@ -1,6 +1,5 @@
 @import "gooey-toast/styles.css";
 @import "tailwindcss";
-@import "tippy.js/dist/tippy.css";
 @import "./theme.css";
 @import "./utilities.css";
 @import "./layout.css";
