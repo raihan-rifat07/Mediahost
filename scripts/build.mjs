@@ -8,6 +8,7 @@ import {
   statSync,
   mkdirSync,
   rmSync,
+  existsSync,
 } from 'node:fs'
 import crypto from 'node:crypto'
 import path from 'node:path'
@@ -42,14 +43,114 @@ function walk(dir, files = []) {
 }
 
 /**
- * Resolve Tailwind and external package stylesheets.
- * Supports:
- * - tailwindcss
- * - gooey-toast
- * - @uppy/core
- * - @uppy/dashboard
- * - tippy.js
- * - relative CSS imports
+ * Resolve package root without relying on CSS subpath exports.
+ */
+function resolvePackageRoot(packageName, base) {
+  const searchPaths = [base, root]
+
+  try {
+    const packageJson = require.resolve(
+      `${packageName}/package.json`,
+      { paths: searchPaths }
+    )
+
+    return path.dirname(packageJson)
+  } catch {}
+
+  try {
+    const entry = require.resolve(
+      packageName,
+      { paths: searchPaths }
+    )
+
+    let current = path.dirname(entry)
+
+    while (current !== path.dirname(current)) {
+      const packageJson = path.join(
+        current,
+        'package.json'
+      )
+
+      if (existsSync(packageJson)) {
+        const data = JSON.parse(
+          readFileSync(packageJson, 'utf8')
+        )
+
+        if (data.name === packageName) {
+          return current
+        }
+      }
+
+      current = path.dirname(current)
+    }
+  } catch {}
+
+  throw new Error(
+    `Unable to find installed package "${packageName}". ` +
+    `Install it using npm install ${packageName}.`
+  )
+}
+
+/**
+ * Resolve CSS imports from node_modules.
+ */
+function resolvePackageStylesheet(id, base) {
+  const parts = id.split('/')
+
+  const packageName = id.startsWith('@')
+    ? parts.slice(0, 2).join('/')
+    : parts[0]
+
+  const subpath = id
+    .slice(packageName.length)
+    .replace(/^\/+/, '')
+
+  const packageRoot = resolvePackageRoot(
+    packageName,
+    base
+  )
+
+  const candidates = []
+
+  if (subpath) {
+    const requested = path.resolve(
+      packageRoot,
+      subpath
+    )
+
+    candidates.push(requested)
+
+    if (!path.extname(requested)) {
+      candidates.push(`${requested}.css`)
+      candidates.push(path.join(requested, 'index.css'))
+    }
+  } else {
+    candidates.push(
+      path.join(packageRoot, 'style.css'),
+      path.join(packageRoot, 'styles.css'),
+      path.join(packageRoot, 'dist/style.css'),
+      path.join(packageRoot, 'dist/styles.css')
+    )
+  }
+
+  for (const candidate of candidates) {
+    if (
+      candidate.startsWith(packageRoot + path.sep) &&
+      existsSync(candidate) &&
+      statSync(candidate).isFile()
+    ) {
+      return candidate
+    }
+  }
+
+  throw new Error(
+    `CSS file "${id}" was not found inside package "${packageName}". ` +
+    `Checked: ${candidates.join(', ')}`
+  )
+}
+
+/**
+ * Tailwind CSS stylesheet loader.
  */
 async function loadStylesheet(id, base) {
   let file
@@ -71,17 +172,16 @@ async function loadStylesheet(id, base) {
   ) {
     file = path.resolve(base, id)
   } else {
-    try {
-      file = require.resolve(id, {
-        paths: [base, root],
-      })
-    } catch (error) {
-      throw new Error(
-        `Unable to resolve stylesheet "${id}". ` +
-        `Make sure the package is installed. ` +
-        `Original error: ${error.message}`
-      )
-    }
+    file = resolvePackageStylesheet(id, base)
+  }
+
+  if (
+    !existsSync(file) ||
+    !statSync(file).isFile()
+  ) {
+    throw new Error(
+      `Stylesheet does not exist: ${file}`
+    )
   }
 
   return {
@@ -110,6 +210,9 @@ for (const file of walk(webDir)) {
   }
 }
 
+console.log('Building MediaHost frontend...')
+console.log('Resolving CSS dependencies...')
+
 // Compile Tailwind and external CSS imports.
 const compiler = await compile(
   readFileSync(
@@ -133,6 +236,9 @@ const css = (
     target: 'chrome100',
   })
 ).code
+
+console.log('CSS compilation completed.')
+console.log('Bundling JavaScript...')
 
 // Bundle application JavaScript.
 const result = await bundle({
