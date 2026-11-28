@@ -3,6 +3,7 @@
 @import "@uppy/core/dist/style.min.css";
 @import "@uppy/dashboard/dist/style.min.css";
 @import "tippy.js/dist/tippy.css";
+@import "gooey-toast/dist/style.css";
 
 @import "./theme.css";
 @import "./utilities.css";
