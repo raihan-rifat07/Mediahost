@@ -1,56 +1,359 @@
+
 import { esc } from './dom.js'
 import { icon } from './icons.js'
 
-const ICONS = { success: 'checkCircle', error: 'xCircle', warning: 'alert', info: 'info' }
-const BORDER = {
-  success: 'border-l-4 border-l-success',
-  error: 'border-l-4 border-l-danger',
-  warning: 'border-l-4 border-l-warning',
-  info: 'border-l-4 border-l-accent',
+const ICONS = {
+  success: 'checkCircle',
+  error: 'xCircle',
+  warning: 'alert',
+  info: 'info',
 }
-const COLOR = { success: 'text-success', error: 'text-danger', warning: 'text-warning', info: 'text-accent' }
+
+const COLOR = {
+  success: 'var(--color-success, #22c55e)',
+  error: 'var(--color-danger, #ef4444)',
+  warning: 'var(--color-warning, #f59e0b)',
+  info: 'var(--color-accent, #3b82f6)',
+}
+
+const DEFAULT_DURATION = {
+  success: 3000,
+  error: 5000,
+  warning: 4000,
+  info: 3000,
+}
+
+const STYLE_ID = 'mediahost-gooey-toast-styles'
 
 let host
 
+function injectStyles() {
+  if (document.getElementById(STYLE_ID)) return
+
+  const style = document.createElement('style')
+  style.id = STYLE_ID
+
+  style.textContent = `
+    .gooey-toast-host {
+      position: fixed;
+      top: calc(44px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: min(420px, calc(100vw - 28px));
+      max-height: calc(100dvh - 80px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding: 4px 5px 12px;
+      pointer-events: none;
+      scrollbar-width: none;
+    }
+
+    .gooey-toast-host::-webkit-scrollbar {
+      display: none;
+    }
+
+    .gooey-toast {
+      --toast-color: #3b82f6;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 64px;
+      padding: 12px 14px;
+      overflow: hidden;
+      pointer-events: auto;
+      color: var(--color-main, #171717);
+      background: var(--color-bg-secondary, #ffffff);
+      border: 1px solid var(--color-border, rgba(128,128,128,.2));
+      border-radius: 18px;
+      box-shadow:
+        0 12px 35px rgba(0,0,0,.10),
+        0 3px 8px rgba(0,0,0,.05);
+      opacity: 0;
+      transform: translateY(-22px) scale(.88);
+      transform-origin: top center;
+      filter: blur(7px);
+      transition:
+        transform 520ms cubic-bezier(.16, 1.36, .35, 1),
+        opacity 240ms ease,
+        filter 420ms ease,
+        border-radius 420ms cubic-bezier(.2, .8, .2, 1);
+      will-change: transform, opacity, filter;
+    }
+
+    .gooey-toast::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: var(--toast-color);
+      opacity: .95;
+    }
+
+    .gooey-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+      border-radius: 16px;
+    }
+
+    .gooey-toast.is-leaving {
+      opacity: 0;
+      transform: translateY(-18px) scale(.82);
+      filter: blur(8px);
+      border-radius: 28px;
+      pointer-events: none;
+      transition:
+        transform 340ms cubic-bezier(.4, 0, .8, .2),
+        opacity 240ms ease,
+        filter 280ms ease,
+        border-radius 300ms ease;
+    }
+
+    .gooey-toast-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
+      color: var(--toast-color);
+      background: color-mix(in srgb, var(--toast-color) 12%, transparent);
+      border-radius: 13px;
+      animation: gooey-toast-icon-in 550ms cubic-bezier(.16, 1.4, .3, 1) both;
+    }
+
+    .gooey-toast-content {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 550;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .gooey-toast-close {
+      display: grid;
+      place-items: center;
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      color: var(--color-secondary, #888);
+      background: transparent;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+    }
+
+    .gooey-toast-close:hover {
+      color: var(--toast-color);
+      background: color-mix(in srgb, var(--toast-color) 12%, transparent);
+      transform: scale(1.08);
+    }
+
+    .gooey-toast-close:active {
+      transform: scale(.9);
+    }
+
+    .gooey-toast-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      background: var(--toast-color);
+      opacity: .55;
+      transform-origin: left;
+      animation: gooey-toast-progress linear forwards;
+    }
+
+    @keyframes gooey-toast-icon-in {
+      0% { transform: scale(.45) rotate(-18deg); }
+      65% { transform: scale(1.14) rotate(5deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    @keyframes gooey-toast-progress {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    @media (max-width: 480px) {
+      .gooey-toast-host {
+        top: calc(12px + env(safe-area-inset-top, 0px));
+        width: calc(100vw - 24px);
+        gap: 8px;
+      }
+
+      .gooey-toast {
+        min-height: 60px;
+        padding: 10px 12px;
+        border-radius: 15px;
+      }
+
+      .gooey-toast-icon {
+        flex-basis: 35px;
+        width: 35px;
+        height: 35px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gooey-toast,
+      .gooey-toast *,
+      .gooey-toast::before {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  `
+
+  document.head.appendChild(style)
+}
+
 function ensureHost() {
-  if (host) return host
+  if (host?.isConnected) return host
+
+  injectStyles()
+
   host = document.createElement('div')
-  host.className =
-    'toast-host pointer-events-none fixed top-[44px] right-4 z-10000 max-h-[calc(100dvh-3rem)] max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto overscroll-contain'
+  host.className = 'gooey-toast-host'
   host.setAttribute('aria-live', 'polite')
+  host.setAttribute('aria-relevant', 'additions')
+  host.setAttribute('aria-atomic', 'false')
+
   document.body.appendChild(host)
+
   return host
 }
 
-function show(type, message, duration = 3000) {
+function show(type, message, duration = DEFAULT_DURATION[type]) {
   const container = ensureHost()
   const node = document.createElement('div')
-  node.className = `group pointer-events-auto mb-2 flex w-96 max-w-full translate-x-[100%] items-start gap-3 rounded-md border border-border bg-bg-tertiary px-4 py-3 opacity-0 shadow-md transition-all duration-300 ease-in-out wrap-break-word ${BORDER[type]}`
-  node.setAttribute('role', type === 'error' ? 'alert' : 'status')
-  node.innerHTML = `<div class="shrink-0 ${COLOR[type]}">${icon(ICONS[type], 16)}</div>
-    <div class="min-w-0 flex-1 text-sm leading-normal font-medium wrap-anywhere whitespace-pre-wrap text-main">${esc(message)}</div>
-    <button type="button" aria-label="Close" class="flex shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-none p-1 text-secondary hover:bg-danger/10">${icon('x', 16)}</button>`
+
+  const safeDuration = Math.max(0, Number(duration) || 0)
+  const color = COLOR[type] || COLOR.info
+
+  node.className = 'gooey-toast'
+  node.style.setProperty('--toast-color', color)
+
+  node.setAttribute(
+    'role',
+    type === 'error' ? 'alert' : 'status'
+  )
+
+  node.innerHTML = `
+    <div class="gooey-toast-icon">
+      ${icon(ICONS[type] || ICONS.info, 19)}
+    </div>
+
+    <div class="gooey-toast-content">${esc(message)}</div>
+
+    <button
+      type="button"
+      aria-label="Close notification"
+      class="gooey-toast-close"
+    >
+      ${icon('x', 16)}
+    </button>
+
+    <div class="gooey-toast-progress"></div>
+  `
+
   container.appendChild(node)
-  requestAnimationFrame(() => {
-    node.classList.remove('translate-x-[100%]', 'opacity-0')
-  })
+
+  const progress = node.querySelector('.gooey-toast-progress')
+  progress.style.animationDuration = `${safeDuration}ms`
+
   let timer
-  const close = () => {
-    clearTimeout(timer)
-    node.classList.add('translate-x-[100%]', 'opacity-0')
-    setTimeout(() => node.remove(), 300)
+  let remaining = safeDuration
+  let startedAt = 0
+  let closed = false
+
+  const startTimer = () => {
+    if (closed || remaining <= 0) {
+      close()
+      return
+    }
+
+    startedAt = Date.now()
+
+    timer = setTimeout(close, remaining)
   }
-  node.querySelector('button').addEventListener('click', close)
-  node.addEventListener('mouseenter', () => clearTimeout(timer))
-  node.addEventListener('mouseleave', () => {
-    timer = setTimeout(close, 1500)
+
+  const pauseTimer = () => {
+    if (closed || !timer) return
+
+    clearTimeout(timer)
+    timer = null
+
+    remaining = Math.max(
+      0,
+      remaining - (Date.now() - startedAt)
+    )
+
+    progress.style.animationPlayState = 'paused'
+  }
+
+  const resumeTimer = () => {
+    if (closed || timer) return
+
+    progress.style.animationPlayState = 'running'
+    startTimer()
+  }
+
+  const close = () => {
+    if (closed) return
+
+    closed = true
+    clearTimeout(timer)
+
+    node.classList.remove('is-visible')
+    node.classList.add('is-leaving')
+
+    node.addEventListener('transitionend', (event) => {
+      if (event.target !== node) return
+      node.remove()
+    }, { once: true })
+
+    // Fallback for reduced motion or interrupted transitions.
+    setTimeout(() => node.remove(), 450)
+  }
+
+  node.querySelector('.gooey-toast-close').addEventListener('click', close)
+
+  node.addEventListener('mouseenter', pauseTimer)
+  node.addEventListener('mouseleave', resumeTimer)
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!closed) node.classList.add('is-visible')
+    })
   })
-  timer = setTimeout(close, duration)
+
+  startTimer()
+
+  return { close }
 }
 
 export const toast = {
-  success: (message, duration) => show('success', message, duration),
-  error: (message, duration = 5000) => show('error', message, duration),
-  warning: (message, duration = 4000) => show('warning', message, duration),
-  info: (message, duration) => show('info', message, duration),
+  success: (message, duration = DEFAULT_DURATION.success) =>
+    show('success', message, duration),
+
+  error: (message, duration = DEFAULT_DURATION.error) =>
+    show('error', message, duration),
+
+  warning: (message, duration = DEFAULT_DURATION.warning) =>
+    show('warning', message, duration),
+
+  info: (message, duration = DEFAULT_DURATION.info) =>
+    show('info', message, duration),
 }
