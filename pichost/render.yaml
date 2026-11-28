@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: pichost
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev --no-audit --no-fund
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: ACCESS_TOKEN
+        generateValue: true
+      - key: DEFAULT_HOST
+        value: catbox
+      - key: MAX_UPLOAD_MB
+        value: "25"
+      - key: UPLOAD_JOBS
+        value: "4"
