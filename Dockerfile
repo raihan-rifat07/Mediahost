@@ -5,27 +5,20 @@ ENV NODE_ENV=production
 
 WORKDIR /app
 
-# Copy package files
 COPY package.json ./
 
-# Install all dependencies required for building
 RUN npm install --no-audit --no-fund
 
-# Copy application source
 COPY server.js ./
-COPY scripts ./scripts
 COPY src ./src
 COPY api ./api
 COPY public ./public
 
-# Build production CSS and JavaScript bundles
 RUN npm run build
 
-# Remove development dependencies after build
 RUN npm prune --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
-# Run as non-root user
 USER node
 
 EXPOSE 3000
