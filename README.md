@@ -92,7 +92,7 @@ The Electron desktop shell and the Rust command line of the originals are intent
 Requirements: **Node.js 20 or newer**.
 
 ```bash
-git clone https://github.com/YOUR_USER/Mediahost.git
+git clone https://github.com/raihan-rifat07/Mediahost.git
 cd Mediahost
 npm install
 cp .env.example .env
