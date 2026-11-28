@@ -1,12 +1,9 @@
 @import "gooey-toast/styles.css";
 @import "tailwindcss";
-@import "@uppy/core/css/style.min.css";
-@import "@uppy/dashboard/css/style.min.css";
 @import "tippy.js/dist/tippy.css";
-@import './theme.css';
-@import './utilities.css';
-@import './layout.css';
-
+@import "./theme.css";
+@import "./utilities.css";
+@import "./layout.css";
 
 @layer base {
   body {
