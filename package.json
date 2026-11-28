@@ -17,11 +17,7 @@
     "images": "node scripts/make-images.mjs"
   },
   "dependencies": {
-    "gooey-toast": "^0.2.2",
-    "@uppy/core": "^4.5.2",
-    "@uppy/dashboard": "^4.3.2",
-    "@uppy/xhr-upload": "^4.3.2",
-    "tippy.js": "^6.3.7"
+    "gooey-toast": "^0.2.2"
   },
   "optionalDependencies": {
     "sharp": "^0.35.4"
