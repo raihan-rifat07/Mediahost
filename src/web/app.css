@@ -1,3 +1,4 @@
+@import "gooey-toast/styles.css";
 @import 'tailwindcss';
 @import './theme.css';
 @import './utilities.css';
