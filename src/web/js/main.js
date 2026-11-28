@@ -85,7 +85,7 @@ function desktopNavHtml(active) {
       ).join('')}</div>`
   return `<nav aria-label="Main navigation" class="flex shrink-0 flex-col overflow-hidden border-r border-border-secondary bg-bg-secondary transition-[width] duration-medium ease-apple ${collapsed ? 'w-[60px]' : 'w-[176px]'}">
     <div class="flex h-[52px] shrink-0 items-center gap-2 px-2 ${collapsed ? 'justify-center' : 'justify-between pl-4'}">
-      ${collapsed ? '' : `<div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-base font-bold tracking-tight text-main">PicHost</span></div>`}
+      ${collapsed ? '' : `<div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-base font-bold tracking-tight text-main">MediaHost</span></div>`}
       <button type="button" data-collapse data-tip="${collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}" data-tip-placement="${collapsed ? 'right' : 'bottom'}" aria-label="${collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}" aria-expanded="${!collapsed}" class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors duration-fast ease-apple hover:bg-accent/10 hover:text-main focus-visible:focus-ring">${icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 18)}</button>
     </div>
     <div class="no-scrollbar flex min-h-0 flex-1 scroll-py-4 flex-col gap-0.5 overflow-y-auto scroll-fade-y p-2">${items}</div>
@@ -109,7 +109,7 @@ function mobileNavHtml(active) {
 function desktopTitleBar() {
   return `<div class="fixed inset-x-0 top-0 z-1000 h-[32px] border-b border-b-border/40 bg-bg-secondary">
     <div class="flex h-full items-center justify-between gap-3 px-4">
-      <div class="flex items-center gap-2 text-accent"><img src="/assets/logo.png" width="18" height="18" alt="" class="pointer-events-none select-none" /><span class="text-xs font-semibold text-secondary">PicHost</span></div>
+      <div class="flex items-center gap-2 text-accent"><img src="/assets/logo.png" width="18" height="18" alt="" class="pointer-events-none select-none" /><span class="text-xs font-semibold text-secondary">MediaHost</span></div>
       <div id="title-progress" class="hidden flex-1 items-center justify-center">
         <div class="flex w-full max-w-[600px] min-w-[100px] items-center gap-2">
           <div class="h-[14px] w-full flex-1 overflow-hidden rounded-sm bg-border"><div id="title-progress-bar" class="h-full rounded-sm bg-success transition-all duration-300 ease-in-out" style="width:0%"></div></div>
@@ -244,7 +244,7 @@ function gate() {
       <form id="gate-form" class="w-full max-w-[26rem] rounded-2xl border border-border bg-surface-elevated p-8 shadow-xl max-sm:p-6">
         <div class="mb-6 flex items-center gap-4">
           <img src="/assets/logo.png" width="48" height="48" alt="" class="rounded-full" />
-          <div><h1 class="m-0 text-xl font-semibold text-main">PicHost</h1><p class="m-0 text-sm text-secondary">This server requires an access token</p></div>
+          <div><h1 class="m-0 text-xl font-semibold text-main">MediaHost</h1><p class="m-0 text-sm text-secondary">This server requires an access token</p></div>
         </div>
         <label for="gate-token" class="mb-1 block text-sm font-semibold text-secondary">Access token</label>
         <input id="gate-token" type="password" autocomplete="current-password" class="box-border w-full rounded-md border border-border bg-bg-tertiary p-3 text-base text-main focus:border-accent focus-visible:focus-ring" />
@@ -278,7 +278,7 @@ async function boot() {
   try {
     appConfig = await loadConfig()
   } catch (error) {
-    $('#app').innerHTML = `<div class="flex min-h-dvh items-center justify-center p-6 text-center text-main"><div><h1 class="mb-2 text-xl font-semibold">Cannot reach the PicHost API</h1><p class="m-0 text-sm text-secondary">${esc(error.message)}</p></div></div>`
+    $('#app').innerHTML = `<div class="flex min-h-dvh items-center justify-center p-6 text-center text-main"><div><h1 class="mb-2 text-xl font-semibold">Cannot reach the MediaHost API</h1><p class="m-0 text-sm text-secondary">${esc(error.message)}</p></div></div>`
     return
   }
   const needsGate = appConfig.authRequired
