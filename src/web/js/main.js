@@ -1,3 +1,4 @@
+
 import { $, delegate, bus, esc } from './ui/dom.js'
 import { icon } from './ui/icons.js'
 import { initTooltips } from './ui/tooltip.js'
@@ -47,7 +48,6 @@ let renderToken = 0
 let mql
 let mode = null
 let appConfig = null
-let versionText = 'v1.0.0'
 let lastScroll = new WeakMap()
 
 function applyTheme() {
@@ -85,7 +85,7 @@ function desktopNavHtml(active) {
       ).join('')}</div>`
   return `<nav aria-label="Main navigation" class="flex shrink-0 flex-col overflow-hidden border-r border-border-secondary bg-bg-secondary transition-[width] duration-medium ease-apple ${collapsed ? 'w-[60px]' : 'w-[176px]'}">
     <div class="flex h-[52px] shrink-0 items-center gap-2 px-2 ${collapsed ? 'justify-center' : 'justify-between pl-4'}">
-      ${collapsed ? '' : `<div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-base font-bold tracking-tight text-main">PicHost</span><span class="shrink-0 rounded-full bg-accent/10 px-1.5 text-[10px] leading-4 font-semibold text-accent tabular-nums">${versionText}</span></div>`}
+      ${collapsed ? '' : `<div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-base font-bold tracking-tight text-main">PicHost</span></div>`}
       <button type="button" data-collapse data-tip="${collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}" data-tip-placement="${collapsed ? 'right' : 'bottom'}" aria-label="${collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}" aria-expanded="${!collapsed}" class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors duration-fast ease-apple hover:bg-accent/10 hover:text-main focus-visible:focus-ring">${icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 18)}</button>
     </div>
     <div class="no-scrollbar flex min-h-0 flex-1 scroll-py-4 flex-col gap-0.5 overflow-y-auto scroll-fade-y p-2">${items}</div>
@@ -126,7 +126,7 @@ function mobileTopBar(active) {
   const next = THEMES.find(t => t.id === current)
   return `<header class="mobile-topbar">
     <img src="/assets/logo.png" width="30" height="30" alt="" class="pointer-events-none shrink-0 select-none" />
-    <div class="min-w-0 flex-1"><div id="mobile-title" class="truncate text-[17px] leading-tight font-bold tracking-tight text-main">${TITLES[active]}</div><div class="truncate text-[11px] leading-tight text-secondary">PicHost ${versionText}</div></div>
+    <div class="min-w-0 flex-1"><div id="mobile-title" class="truncate text-[17px] leading-tight font-bold tracking-tight text-main">${TITLES[active]}</div></div>
     <div class="flex items-center gap-1" id="title-actions">
       <button type="button" data-theme-cycle aria-label="Theme: ${current}" class="flex size-10 cursor-pointer items-center justify-center rounded-full text-secondary transition-colors duration-fast ease-apple active:bg-accent/10">${icon(next.icon, 20)}</button>
     </div>
@@ -281,7 +281,6 @@ async function boot() {
     $('#app').innerHTML = `<div class="flex min-h-dvh items-center justify-center p-6 text-center text-main"><div><h1 class="mb-2 text-xl font-semibold">Cannot reach the PicHost API</h1><p class="m-0 text-sm text-secondary">${esc(error.message)}</p></div></div>`
     return
   }
-  versionText = `v${appConfig.version}`
   const needsGate = appConfig.authRequired
   if (needsGate && settings.get('accessToken')) {
     try {
