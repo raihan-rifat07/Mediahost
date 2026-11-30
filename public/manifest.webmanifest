@@ -1,8 +1,7 @@
-
 {
   "name": "MediaHost",
   "short_name": "MediaHost",
-  "description": "Self-hosted image, GIF and video hosting gateway with 30 upload targets.",
+  "description": "Self-hosted image, GIF and video hosting gateway with 37 upload targets.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

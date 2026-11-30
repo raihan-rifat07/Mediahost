@@ -135,3 +135,15 @@ Not added (probed, rejected): telegra.ph (`400 "Unknown error"`), filebin.net (u
 - Keyed hosts are unverified without keys — set a key and use PicBed → Save & test upload to verify a real account.
 - x0.at may rate-limit/ban a shared egress IP after repeated uploads; Render's IP should be fine.
 - Short-lived hosts expire (uguu 3h, tmpfiles/litterbox 1h, temp.sh 3d, uploadcare demo 24h) — mirror with `host=all`.
+
+---
+
+# v3.0.1 — logo fix (2026-11-30)
+
+User: the site still showed the old blue "P" logo even though he had put his own logo in `favicon.png`.
+
+Root cause: the header/PWA/OG logo never came from `favicon.png`. It came from `src/web/logo-source.png` (the old blue "P"), which `npm run images` turns into `public/assets/logo.png` (header, About page), the `public/icons/*` favicons + PWA icons, and `public/og.png`. `public/favicon.png` itself was never referenced by any page — the template links only `/icons/favicon-16.png` and `/icons/favicon-32.png`.
+
+Fix: copied the user's `favicon.png` (48×48, black hexagon "m") over `src/web/logo-source.png` and re-ran `npm run images`, so the same logo is now the header logo, the browser favicon, the PWA icons and the OG image. Also fixed the image script while at it: it hardcoded "PicHost" / "30 hosts" in the manifest and OG image — now "MediaHost" / "37 hosts".
+
+Verified: live server serves the new `assets/logo.png` (byte-identical to the generated file), Playwright desktop screenshot shows the black hexagon logo in the header, 0 page errors. One caveat: the user's favicon is only 48×48, so the 160×160 header logo and 512×512 PWA icon are upscaled and a bit soft. A bigger version of the same logo (e.g. 512×512 transparent PNG) would make them sharp — just replace `src/web/logo-source.png` and run `npm run images`.

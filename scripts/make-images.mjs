@@ -32,9 +32,9 @@ writeFileSync(
   path.join(pub, 'manifest.webmanifest'),
   JSON.stringify(
     {
-      name: 'PicHost',
-      short_name: 'PicHost',
-      description: 'Self-hosted image, GIF and video hosting gateway with 30 upload targets.',
+      name: 'MediaHost',
+      short_name: 'MediaHost',
+      description: 'Self-hosted image, GIF and video hosting gateway with 37 upload targets.',
       start_url: '/',
       scope: '/',
       display: 'standalone',
@@ -66,7 +66,7 @@ if (existsSync(shotPath)) {
     .png()
     .toBuffer()
   const logo = await sharp(source).resize(92, 92, { fit: 'contain', background: transparent }).png().toBuffer()
-  const chips = ['30 hosts', 'Any file type', 'REST API']
+  const chips = ['37 hosts', 'Any file type', 'REST API']
   let chipX = 72
   const chipSvg = chips
     .map(text => {
@@ -83,9 +83,9 @@ if (existsSync(shotPath)) {
     </defs>
     <rect width="${W}" height="${H}" fill="url(#bg)"/><rect width="${W}" height="${H}" fill="url(#glow)"/>
     <text x="72" y="268" font-family="Inter, DejaVu Sans, sans-serif" font-size="88" font-weight="800" fill="#ffffff" letter-spacing="-2">PicHost</text>
-    <text x="72" y="340" font-family="Inter, DejaVu Sans, sans-serif" font-size="42" font-weight="700" fill="#cfe0ff">One upload. 30 hosts.</text>
+    <text x="72" y="340" font-family="Inter, DejaVu Sans, sans-serif" font-size="42" font-weight="700" fill="#cfe0ff">One upload. 37 hosts.</text>
     <text x="72" y="392" font-family="Inter, DejaVu Sans, sans-serif" font-size="25" font-weight="500" fill="#a9bdf0">Images, GIFs, videos and files to Imgur,</text>
-    <text x="72" y="428" font-family="Inter, DejaVu Sans, sans-serif" font-size="25" font-weight="500" fill="#a9bdf0">Catbox, ImgBB and 27 more – self-hosted.</text>
+    <text x="72" y="428" font-family="Inter, DejaVu Sans, sans-serif" font-size="25" font-weight="500" fill="#a9bdf0">Catbox, ImgBB and 34 more – self-hosted.</text>
     ${chipSvg}
   </svg>`
   await sharp(Buffer.from(text))
