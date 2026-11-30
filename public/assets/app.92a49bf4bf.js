@@ -313,7 +313,7 @@ Each URL on a separate line for multiple uploads`,value:e,multiLine:!0,confirmTe
   -F "file=@photo.png"`}function rp(e){let t=Fl(e),r=location.origin,o=jl(r,e),s=(n,i,a,c)=>`<a href="${n}" class="flex items-start gap-3 rounded-lg border border-border bg-bg-secondary p-4 text-main no-underline shadow-sm transition-all duration-fast ease-apple hover:-translate-y-px hover:border-accent hover:bg-accent/10"><span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">${h(i,18)}</span><span class="min-w-0"><span class="block text-sm font-semibold">${a}</span><span class="block text-xs text-secondary">${c}</span></span></a>`;return`<main class="h-full overflow-auto bg-bg-tertiary text-main" aria-labelledby="about-title">
     <div class="mx-auto flex min-h-full w-full max-w-[640px] flex-col gap-4 px-6 pt-7 pb-8 max-[420px]:px-4">
       <header class="mb-1 flex items-center gap-5 max-[420px]:gap-4">
-        <img src="/assets/logo.png" alt="MediaHost" width="72" height="72" class="shrink-0 rounded-full max-[420px]:h-[56px] max-[420px]:w-[56px]" />
+        <img src="/assets/logo.png" alt="MediaHost" width="96" height="96" class="shrink-0 max-[420px]:h-[72px] max-[420px]:w-[72px]" />
         <div class="min-w-0">
           <div class="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <h1 id="about-title" class="m-0 text-[28px] leading-tight font-[650] tracking-[-0.5px]">MediaHost</h1>
@@ -396,7 +396,7 @@ Each URL on a separate line for multiple uploads`,value:e,multiLine:!0,confirmTe
   </nav>`}function cp(){return`<div class="fixed inset-x-0 top-0 z-1000 h-[32px] border-b border-b-border/40 bg-bg-secondary">
     <div class="flex h-full items-center justify-between gap-3 px-4">
       <div class="flex items-center gap-2 text-accent">
-        <img src="/assets/logo.png" width="18" height="18" alt="" class="pointer-events-none select-none" />
+        <img src="/assets/logo.png" width="24" height="24" alt="" class="pointer-events-none select-none" />
         <span class="text-xs font-semibold text-secondary">MediaHost</span>
       </div>
 
@@ -412,7 +412,7 @@ Each URL on a separate line for multiple uploads`,value:e,multiLine:!0,confirmTe
       <div class="ml-auto flex items-center gap-2" id="title-actions"></div>
     </div>
   </div>`}function dp(e){let t=f.get("theme"),r=Tt.find(o=>o.id===t)||Tt[0];return`<header class="mobile-topbar">
-    <img src="/assets/logo.png" width="30" height="30" alt="" class="pointer-events-none shrink-0 select-none" />
+    <img src="/assets/logo.png" width="36" height="36" alt="" class="pointer-events-none shrink-0 select-none" />
 
     <div class="min-w-0 flex-1">
       <div id="mobile-title" class="truncate text-[17px] leading-tight font-bold tracking-tight text-main">
@@ -448,7 +448,7 @@ Each URL on a separate line for multiple uploads`,value:e,multiLine:!0,confirmTe
       <div class="flex min-h-dvh w-full items-center justify-center bg-bg-secondary p-4">
         <form id="gate-form" class="w-full max-w-[26rem] rounded-2xl border border-border bg-surface-elevated p-8 shadow-xl max-sm:p-6">
           <div class="mb-6 flex items-center gap-4">
-            <img src="/assets/logo.png" width="48" height="48" alt="" class="rounded-full" />
+            <img src="/assets/logo.png" width="64" height="64" alt="" />
 
             <div>
               <h1 class="m-0 text-xl font-semibold text-main">MediaHost</h1>

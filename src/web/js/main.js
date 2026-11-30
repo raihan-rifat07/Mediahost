@@ -192,7 +192,7 @@ function desktopTitleBar() {
   return `<div class="fixed inset-x-0 top-0 z-1000 h-[32px] border-b border-b-border/40 bg-bg-secondary">
     <div class="flex h-full items-center justify-between gap-3 px-4">
       <div class="flex items-center gap-2 text-accent">
-        <img src="/assets/logo.png" width="18" height="18" alt="" class="pointer-events-none select-none" />
+        <img src="/assets/logo.png" width="24" height="24" alt="" class="pointer-events-none select-none" />
         <span class="text-xs font-semibold text-secondary">MediaHost</span>
       </div>
 
@@ -215,7 +215,7 @@ function mobileTopBar(active) {
   const next = THEMES.find(t => t.id === current) || THEMES[0]
 
   return `<header class="mobile-topbar">
-    <img src="/assets/logo.png" width="30" height="30" alt="" class="pointer-events-none shrink-0 select-none" />
+    <img src="/assets/logo.png" width="36" height="36" alt="" class="pointer-events-none shrink-0 select-none" />
 
     <div class="min-w-0 flex-1">
       <div id="mobile-title" class="truncate text-[17px] leading-tight font-bold tracking-tight text-main">
@@ -459,7 +459,7 @@ function gate() {
       <div class="flex min-h-dvh w-full items-center justify-center bg-bg-secondary p-4">
         <form id="gate-form" class="w-full max-w-[26rem] rounded-2xl border border-border bg-surface-elevated p-8 shadow-xl max-sm:p-6">
           <div class="mb-6 flex items-center gap-4">
-            <img src="/assets/logo.png" width="48" height="48" alt="" class="rounded-full" />
+            <img src="/assets/logo.png" width="64" height="64" alt="" />
 
             <div>
               <h1 class="m-0 text-xl font-semibold text-main">MediaHost</h1>

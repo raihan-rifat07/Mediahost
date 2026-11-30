@@ -147,3 +147,18 @@ Root cause: the header/PWA/OG logo never came from `favicon.png`. It came from `
 Fix: copied the user's `favicon.png` (48×48, black hexagon "m") over `src/web/logo-source.png` and re-ran `npm run images`, so the same logo is now the header logo, the browser favicon, the PWA icons and the OG image. Also fixed the image script while at it: it hardcoded "PicHost" / "30 hosts" in the manifest and OG image — now "MediaHost" / "37 hosts".
 
 Verified: live server serves the new `assets/logo.png` (byte-identical to the generated file), Playwright desktop screenshot shows the black hexagon logo in the header, 0 page errors. One caveat: the user's favicon is only 48×48, so the 160×160 header logo and 512×512 PWA icon are upscaled and a bit soft. A bigger version of the same logo (e.g. 512×512 transparent PNG) would make them sharp — just replace `src/web/logo-source.png` and run `npm run images`.
+
+---
+
+# v3.0.2 — logo bigger, background removed (2026-11-30)
+
+User: the logo was still too small, remove the background, fix heights everywhere.
+
+Root cause of "too small": the user's favicon is 48×48, but the actual logo inside it is only **21×22 px** — 20% of the canvas, the rest white margin. So even at 160 px the hexagon rendered at ~70 px.
+
+Fix:
+- Rebuilt `src/web/logo-source.png` from `favicon.png`: soft white→transparent alpha (opaque ≤200, transparent ≥250, smooth ramp), trimmed to the content bbox, upscaled to 512×512 with LANCZOS. Corners are now alpha 0 — no white square anywhere.
+- Display sizes raised everywhere: desktop title bar 18→24 px, mobile top bar 30→36 px, access-token gate 48→64 px, About page 72→96 px (mobile 56→72 px), OG image logo 92→110 px. Re-ran `npm run images` (favicons, PWA icons, OG) + `npm run build`.
+- Removed `rounded-full` from the gate + About logos — the hexagon is not round, the circle crop was cutting its corners.
+
+Verified: `npm test` 77/77, live server + Playwright desktop (title bar + About 96 px) and mobile (36 px top bar), 0 page errors. The logo is still soft at large sizes because the source content is only 21×22 px — a bigger original (512×512 transparent PNG) is the only way to make it truly sharp.

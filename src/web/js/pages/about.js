@@ -43,7 +43,7 @@ function view(config) {
   return `<main class="h-full overflow-auto bg-bg-tertiary text-main" aria-labelledby="about-title">
     <div class="mx-auto flex min-h-full w-full max-w-[640px] flex-col gap-4 px-6 pt-7 pb-8 max-[420px]:px-4">
       <header class="mb-1 flex items-center gap-5 max-[420px]:gap-4">
-        <img src="/assets/logo.png" alt="MediaHost" width="72" height="72" class="shrink-0 rounded-full max-[420px]:h-[56px] max-[420px]:w-[56px]" />
+        <img src="/assets/logo.png" alt="MediaHost" width="96" height="96" class="shrink-0 max-[420px]:h-[72px] max-[420px]:w-[72px]" />
         <div class="min-w-0">
           <div class="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <h1 id="about-title" class="m-0 text-[28px] leading-tight font-[650] tracking-[-0.5px]">MediaHost</h1>

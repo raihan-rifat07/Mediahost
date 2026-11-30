@@ -65,7 +65,7 @@ if (existsSync(shotPath)) {
     .blur(24)
     .png()
     .toBuffer()
-  const logo = await sharp(source).resize(92, 92, { fit: 'contain', background: transparent }).png().toBuffer()
+  const logo = await sharp(source).resize(110, 110, { fit: 'contain', background: transparent }).png().toBuffer()
   const chips = ['37 hosts', 'Any file type', 'REST API']
   let chipX = 72
   const chipSvg = chips
