@@ -4,13 +4,13 @@
 
 # MediaHost
 
-**Your own upload gateway for images, GIFs, videos and files. 16 hosts, zero API keys, one fast interface, one simple API.**
+**Your own upload gateway for images, GIFs, videos and files. 37 hosts — 19 with zero API keys, 18 more with your own key — one fast interface, one simple API.**
 
 [![Node](https://img.shields.io/badge/node-%E2%89%A5%2020-3c873a?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Runtime deps](https://img.shields.io/badge/runtime%20dependencies-0-007aff?style=flat-square)](package.json)
-[![Hosts](https://img.shields.io/badge/upload%20targets-16-6366f1?style=flat-square)](#supported-hosts)
+[![Hosts](https://img.shields.io/badge/upload%20targets-37-6366f1?style=flat-square)](#supported-hosts)
 [![File types](https://img.shields.io/badge/file%20types-images%20%C2%B7%20GIF%20%C2%B7%20video%20%C2%B7%20audio%20%C2%B7%20any-f97316?style=flat-square)](#file-type-support)
-[![Tests](https://img.shields.io/badge/tests-65%20passing-22c55e?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/tests-77%20passing-22c55e?style=flat-square)](#testing)
 [![Deploy](https://img.shields.io/badge/deploy-Render%20%7C%20Vercel%20%7C%20Railway%20%7C%20Docker-0ea5e9?style=flat-square)](#deployment)
 [![License](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
@@ -38,8 +38,8 @@ The Electron desktop shell and the Rust command line of the originals are intent
 | | |
 |---|---|
 | **Every file type** | Images (PNG, JPEG, GIF, WebP, AVIF, HEIC, SVG…), video (MP4, WebM, MOV, MKV…), audio, documents and archives. Types are detected from the file bytes, not only the extension. |
-| **16 upload targets** | Catbox, Imgur, ImgBB, Gofile, Tmpfiles, temp.sh, Litterbox, Pomf and 8 more. Each host declares what it accepts and MediaHost blocks mismatches with a clear message. |
-| **Mirror to every host** | `host=all` uploads one file to all 16 hosts at once, or pass a comma list (`host=catbox,beeimg`) for a few. Every result comes back with its own link. |
+| **37 upload targets** | Catbox, Imgur, ImgBB, Gofile, Tmpfiles, temp.sh, Litterbox, Pomf, FastPic, x0.at, Uguu and 26 more. 19 work with no key at all; 18 more work with your own API key. Each host declares what it accepts and MediaHost blocks mismatches with a clear message. |
+| **Mirror to every host** | `host=all` uploads one file to all 37 hosts at once, or pass a comma list (`host=catbox,beeimg`) for a few. Every result comes back with its own link. |
 | **Real host logos** | Every host shows its own logo, loaded from a bundled copy, then from the site's favicon, then from a lettered fallback. |
 | **Two layouts, one design** | A collapsible **side menu** on desktop and a **floating action bar** on phones with a centre Upload button, a compact top bar, bottom-sheet pickers and hide-on-scroll behaviour. |
 | **Gallery** | Grid or table, video and audio previews, file tiles, search by name or URL, filters for host, file type and date, multi-select, batch copy, batch URL rewrite, lightbox with a real video player. |
@@ -49,7 +49,8 @@ The Electron desktop shell and the Rust command line of the originals are intent
 | **Parallel queue** | Configurable concurrency, live progress, retry for failed files, automatic browser-side compression for oversized images. |
 | **Social preview** | Open Graph and Twitter card tags with a generated 1200×630 image, so shared links look great. Installable as a PWA. |
 | **Lightning fast** | 32 KiB of JavaScript and 10 KiB of CSS over the wire, Brotli, ETags, immutable caching, one request per page load. |
-| **No keys at all** | Every host works without an API key, account or login. Freeimage and ImgBB replay their website's guest upload flow (home page token + session cookie); Imgur uses its public web client id; Uploadcare uses its official public demo key. |
+| **No keys for 19 hosts** | BeeImg, Catbox, FastPic, Gofile, Imgbox, Kappa, Pixhost, SXCU, Imgur, Freeimage, ImgBB, Uploadcare, Litterbox, Pomf, Pomf2, temp.sh, Tmpfiles, Uguu and x0.at work without an API key, account or login. Freeimage and ImgBB replay their website's guest upload flow (home page token + session cookie); Imgur uses its public web client id; Uploadcare uses its official public demo key. |
+| **18 keyed hosts** | Cloudinary, Pixeldrain, Gyazo, ImageKit, Tixte, FilePost, Imghippo, Imgchest, Lensdump, Postimages, ThumbSnap, ImageBan, ImgLink, Pixvid, Redacted, Upl.io, vgy.me and ZPic work with your own API key — set it as an env var on the server or save it in the browser on the Picbeds page. A host stays dormant until its key is set. |
 | **Access control** | Optional `ACCESS_TOKEN`, per-IP rate limiting, SSRF-protected URL uploads. |
 | **HTTP API** | Multipart, raw body and JSON uploads. Ready to script with `curl`. |
 | **Zero runtime dependencies** | Plain Node.js. `sharp` is optional and only used for thumbnails. |
@@ -194,7 +195,7 @@ Everything is configured through environment variables. A `.env` file in the pro
 | `RATE_LIMIT_PER_MIN` | `120` | Requests per IP per minute. |
 | `CORS_ORIGIN` | `*` | Value of `Access-Control-Allow-Origin`. |
 
-No host credentials exist in v2.0.0 — there is nothing to configure per host.
+The 19 keyless hosts need nothing. The 18 keyed hosts each need their key as an env var (see `.env.example` for the full list, e.g. `PIXELDRAIN_KEY`, `GYAZO_TOKEN`, `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` + `CLOUDINARY_CLOUD_NAME`) or saved in the browser on the Picbeds page, which sends only that host's keys in the `X-Host-Keys` header. A keyed host without its key answers `please set <ENV>` on upload.
 
 > **Security note.** Set `ACCESS_TOKEN` on public deployments so strangers cannot use your instance as a free upload proxy.
 
@@ -206,7 +207,7 @@ All endpoints live under `/api`. When `ACCESS_TOKEN` is set, send `Authorization
 |---|---|---|
 | `GET` | `/api/health` | Liveness probe. |
 | `GET` | `/api/config` | Limits, version and capabilities. Always public. |
-| `GET` | `/api/hosts` | The 16 hosts with the `accepts` level and retention. |
+| `GET` | `/api/hosts` | The 37 hosts with the `accepts` level, retention, key requirements and FastPic options. |
 | `POST` | `/api/upload` | Upload files or URLs. |
 | `POST` | `/api/upload-url` | Alias that accepts remote URLs. |
 
@@ -214,7 +215,8 @@ All endpoints live under `/api`. When `ACCESS_TOKEN` is set, send `Authorization
 
 | Name | Where | Description |
 |---|---|---|
-| `host` | query, form or JSON | Host id, default `DEFAULT_HOST`. A comma list (`catbox,beeimg`) mirrors to several hosts; `all` mirrors to all 16. |
+| `host` | query, form or JSON | Host id, default `DEFAULT_HOST`. A comma list (`catbox,beeimg`) mirrors to several hosts; `all` mirrors to all 37. |
+| `options` | form or JSON | Per-host options as a JSON object. FastPic supports `thumb` (`size`/`text`/`filename`/`no`), `thumb_text`, `thumb_size` (50–400), `thumb_vertical`, `resize` (`150`/`320`/`500`/`640`/`800`), `rotate` (`0`/`90`/`180`/`270`), `jpeg_quality`, `optimization` and `poster`. Example: `{"host":"fastpic","options":{"resize":"500","rotate":"90"}}`. |
 | `format` | query, form or JSON | `url`, `markdown`, `html`, `bbcode` (alias `ubb`) or `custom`. |
 | `thumbnail` | query, form or JSON | `1` to upload a captioned thumbnail as well (images only). |
 | `custom` | query, form or JSON | Template for `format=custom` (`$url`, `$fileName`, `$thumb`). |
@@ -265,6 +267,7 @@ curl -X POST "https://your.app/api/upload?host=all&format=url" \
       "ext": "mp4",
       "url": "https://files.catbox.moe/abc123.mp4",
       "thumb": null,
+      "links": null,
       "warning": null,
       "text": "[clip](https://files.catbox.moe/abc123.mp4)",
       "formats": {
@@ -294,54 +297,91 @@ Failed files appear as `{ "ok": false, "name": "...", "status": 415, "error": "I
 
 ## Supported hosts
 
-Every host below works with **no API key, no account and no login**.
+19 hosts work with **no API key, no account and no login**; 18 more work with **your own API key** (env var or browser key).
 
-| # | Host | ID | Accepts | Retention |
-|---|------|----|---------|-----------|
-| 1 | [BeeImg](https://beeimg.com/) | `beeimg` | Images | — |
-| 2 | [Catbox](https://catbox.moe/) | `catbox` | Any file | — |
-| 3 | [FastPic](https://fastpic.org/) | `fastpic` | Images | — |
-| 4 | [Gofile](https://gofile.io/) | `gofile` | Any file | — |
-| 5 | [Imgbox](https://imgbox.com/) | `imgbox` | Images | — |
-| 6 | [Kappa](https://kappa.lol/) | `kappa` | Any file | — |
-| 7 | [Pixhost](https://pixhost.to/) | `pixhost` | Images | — |
-| 8 | [SXCU](https://sxcu.net/) | `sxcu` | Any file | — |
-| 9 | [Imgur](https://imgur.com/) | `imgur` | Images + video | — |
-| 10 | [Freeimage.host](https://freeimage.host/) | `freeimage` | Images | — |
-| 11 | [ImgBB](https://imgbb.com/) | `imgbb` | Images | — |
-| 12 | [Uploadcare](https://uploadcare.com/) | `uploadcare` | Any file | 24 hours |
-| 13 | [Litterbox](https://litterbox.catbox.moe/) | `litterbox` | Any file | 1 hour |
-| 14 | [Pomf (lain.la)](https://pomf.lain.la/) | `pomf` | Any file | — |
-| 15 | [temp.sh](https://temp.sh/) | `tempsh` | Any file | 3 days |
-| 16 | [Tmpfiles](https://tmpfiles.org/) | `tmpfiles` | Any file | 1 hour |
+| # | Host | ID | Accepts | Retention | Key |
+|---|------|----|---------|-----------|-----|
+| 1 | [BeeImg](https://beeimg.com/) | `beeimg` | Images | — | — |
+| 2 | [Catbox](https://catbox.moe/) | `catbox` | Any file | — | — |
+| 3 | [FastPic](https://fastpic.org/) | `fastpic` | Images | — | — |
+| 4 | [Gofile](https://gofile.io/) | `gofile` | Any file | — | — |
+| 5 | [Imgbox](https://imgbox.com/) | `imgbox` | Images | — | — |
+| 6 | [Kappa](https://kappa.lol/) | `kappa` | Any file | — | — |
+| 7 | [Pixhost](https://pixhost.to/) | `pixhost` | Images | — | — |
+| 8 | [SXCU](https://sxcu.net/) | `sxcu` | Any file | — | — |
+| 9 | [Imgur](https://imgur.com/) | `imgur` | Images + video | — | — |
+| 10 | [Freeimage.host](https://freeimage.host/) | `freeimage` | Images | — | — |
+| 11 | [ImgBB](https://imgbb.com/) | `imgbb` | Images | — | — |
+| 12 | [Uploadcare](https://uploadcare.com/) | `uploadcare` | Any file | 24 hours | — |
+| 13 | [Litterbox](https://litterbox.catbox.moe/) | `litterbox` | Any file | 1 hour | — |
+| 14 | [Pomf (lain.la)](https://pomf.lain.la/) | `pomf` | Any file | — | — |
+| 15 | [temp.sh](https://temp.sh/) | `tempsh` | Any file | 3 days | — |
+| 16 | [Tmpfiles](https://tmpfiles.org/) | `tmpfiles` | Any file | 1 hour | — |
+| 17 | [x0.at](https://x0.at/) | `x0at` | Any file | — | — |
+| 18 | [Uguu](https://uguu.se/) | `uguu` | Any file | 3 hours | — |
+| 19 | [Pomf2 (lain.la)](https://pomf2.lain.la/) | `pomf2` | Any file | — | — |
+| 20 | [Cloudinary](https://cloudinary.com/) | `cloudinary` | Any file | — | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+| 21 | [FilePost](https://filepost.dev/) | `filepost` | Any file | — | `FILEPOST_KEY` |
+| 22 | [Gyazo](https://gyazo.com/) | `gyazo` | Images | — | `GYAZO_TOKEN` |
+| 23 | [ImageBan](https://imageban.ru/) | `imageban` | Images | — | `IMAGEBAN_TOKEN` |
+| 24 | [ImageKit](https://imagekit.io/) | `imagekit` | Any file | — | `IMAGEKIT_PRIVATE_KEY` |
+| 25 | [Imgchest](https://imgchest.com/) | `imgchest` | Images + video | — | `IMGCHEST_KEY` |
+| 26 | [Imghippo](https://imghippo.com/) | `imghippo` | Images | — | `IMGHIPPO_KEY` |
+| 27 | [ImgLink](https://imglink.cc/) | `imglink` | Images | — | `IMGLINK_KEY` |
+| 28 | [Lensdump](https://lensdump.com/) | `lensdump` | Images | — | `LENSDUMP_KEY` |
+| 29 | [Pixeldrain](https://pixeldrain.com/) | `pixeldrain` | Any file | — | `PIXELDRAIN_KEY` |
+| 30 | [Pixvid](https://pixvid.org/) | `pixvid` | Images | — | `PIXVID_KEY` |
+| 31 | [Postimages](https://postimages.org/) | `postimages` | Images | — | `POSTIMAGES_KEY` |
+| 32 | [Redacted](https://redacted.sh/) | `redacted` | Images | — | `REDACTED_API_KEY` |
+| 33 | [ThumbSnap](https://thumbsnap.com/) | `thumbsnap` | Images + video | — | `THUMBSNAP_KEY` |
+| 34 | [Tixte](https://tixte.com/) | `tixte` | Any file | — | `TIXTE_KEY` |
+| 35 | [Upl.io](https://upl.io/) | `uplio` | Images | — | `UPLIO_KEY` |
+| 36 | [vgy.me](https://vgy.me/) | `vgy` | Images | — | `VGY_KEY` |
+| 37 | [ZPic](https://zpic.org/) | `zpic` | Images | — | `ZPIC_KEY` |
 
-Retention "—" means the host publishes no expiry for guest uploads. Short-lived hosts (Litterbox, Tmpfiles, temp.sh, Uploadcare demo) are for sharing, not storage — mirror important files to a permanent host too (`host=all` does that in one call).
+Retention "—" means the host publishes no expiry for guest uploads. Short-lived hosts (Litterbox, Tmpfiles, Uguu, temp.sh, Uploadcare demo) are for sharing, not storage — mirror important files to a permanent host too (`host=all` does that in one call).
+
+### FastPic options
+
+FastPic uploads accept an `options` object (see [Upload parameters](#upload-parameters)): thumbnail caption mode and text/size, resize of the original (150–800 px), rotation (0/90/180/270°), JPEG quality + optimization, and Poster (lifts the site's hotlink limit of 512 KB / 1.164 MP by scaling the image down). The response also carries the site's own links — `links.thumb` (the real FastPic thumbnail), `links.view` (view page) and `links.session` (session page) — and the Markdown/HTML/UBB formats use the real thumbnail when it exists. Resize and rotate were verified live (1000×800 → 500×400 resized, → 800×1000 rotated).
 
 ### How the keyless hosts work
 
 - **Freeimage.host / ImgBB** — Chevereto sites. The server loads the home page, takes the guest `auth_token` and session cookie, and posts the file to the site's own `/json` upload endpoint, exactly like the website does.
 - **Imgur** — uses Imgur's public web client id (the same one the Imgur website uses). No personal key.
 - **Uploadcare** — uses Uploadcare's official public demo key with `STORE=0`, so files are kept about 24 hours. No personal key.
+- **x0.at / Uguu / Pomf2** — plain anonymous upload APIs, verified live 2026-11-30 (Uguu and Pomf2 are pomf-style: `files[]` → JSON with the direct URL; x0.at returns the URL as plain text).
 - **Catbox / Litterbox / Gofile / Pomf / temp.sh / Tmpfiles / BeeImg / FastPic / Imgbox / Kappa / Pixhost / SXCU** — plain anonymous upload APIs, no token at all.
 
-### Hosts removed in v2.0.0
+### Keyed hosts (restored in v3.0.0)
 
-v1.1.0 had 30 hosts, 21 of them needed a personal API key. Each one was probed live on 2026-11-30 and removed because no keyless path exists:
+v1.1.0 had these 18 hosts with keys; v2.0.0 dropped them because no keyless path exists, and v3.0.0 adds them back as optional keyed hosts using the v1 protocols. **They could not be live-verified here — every one needs a real key to upload** — so they ship per the v1 protocol and each host's documented API, and a missing key fails with a clear `please set <ENV>` message instead of a confusing upstream 401. If you set a key and one of them fails, the error from the host is passed through in the response.
 
-| Host | Why it cannot work without a key |
+| Host | Key flow |
 |---|---|
-| Pixeldrain | `POST /api/file` without a key returns `401 authentication_required` |
-| Gyazo, ImageKit, Tixte, FilePost, Imghippo | API returns `401` without a key; no guest web upload exists |
+| Pixeldrain | `POST /api/file`, Basic auth with the API key |
+| Gyazo, ImageKit, Tixte, FilePost, Imghippo, ImgLink | Documented API key / token upload endpoints |
+| Cloudinary | Signed upload (`api.cloudinary.com/v1_1/<cloud>/<image\|auto>/upload`, Basic auth key:secret) |
+| Imgchest, Lensdump, Pixvid, Postimages, ThumbSnap, ImageBan, Upl.io, vgy.me, ZPic | Documented key upload endpoints (Lensdump/Pixvid/ZPic are Chevereto `api/1/upload` with a key) |
 | Redacted | Invite-only tracker image host, key-only by design |
-| Imgchest | API redirects to `/login` without a key |
-| Postimages | Website upload answers `403 Automated uploads are not allowed via the website` |
-| Cloudinary | No public unsigned upload preset exists on the demo cloud |
-| Pixvid | Guest token + session cookie still return `401 Request denied` from this network |
-| ZPic | Site moved to zpic.org and the guest token flow fails there |
-| Lensdump | Chevereto v4 JavaScript uploader; no mappable anonymous endpoint from here |
-| ThumbSnap | Web upload answers `[Upload error - No key request]` |
-| ImageBan | Web upload returns an empty `200` with no link |
-| vgy.me, Telegraph, Uguu, 0x0.st, transfer.sh, envs.sh, bashupload, Cubeupload, Buzzheavier, Siasky | Blocked, down or disabled from this network (bot protection / service disabled); not verified, so not shipped |
+
+ZPic's endpoint moved from `zpic.biz` to `zpic.org` with the site — that new endpoint is untested even in principle, since it needs a key.
+
+### Not shipped
+
+These were probed live on 2026-11-30 and are still not in the registry:
+
+| Host | Why |
+|---|---|
+| Telegraph (`telegra.ph`) | Upload returns `400 "Unknown error"` from this network |
+| 0x0.st | Uploads disabled site-wide |
+| transfer.sh, file.io | Dead / API retired 2025 |
+| envs.sh, bashupload, Siasky, Cubeupload, Buzzheavier | Down or 403 from this network |
+| oshi.at, comfy.moe, doko.moe, mixtape.moe, kek.gg | Unreachable (connection timeout) from this network |
+| nya.is | Moved to blarapril.is (301); not probed under the new name |
+| imgpile.com | Next.js app; no mappable upload API from the home page |
+| send.vis.ee | Send-protocol upload answers `400 Bad Request` without a session flow |
+| filebin.net | Upload works (bin + file, 201) but downloads 302 to an interstitial page instead of serving bytes — no direct link |
 
 If any of these gains a public guest flow later, it can be added back the same way Freeimage and ImgBB were.
 
@@ -380,12 +420,12 @@ flowchart LR
   subgraph MediaHost
     API[HTTP handler<br/>auth · rate limit · parsing] --> U[Upload service<br/>type detection · host rules]
     U --> T[Thumbnail maker]
-    U --> P[30 provider adapters]
+    U --> P[37 provider adapters]
   end
   P --> H1[(Catbox)]
   P --> H2[(Imgur)]
   P --> H3[(ImgBB)]
-  P --> H4[(… 27 more)]
+  P --> H4[(… 34 more)]
 ```
 
 The same handler runs under `server.js` (Render, Railway, Docker, VPS) and under `api/*.js` (Vercel functions).
@@ -398,7 +438,7 @@ mediahost/
 ├── api/                      Vercel serverless entry points
 ├── src/
 │   ├── core/
-│   │   ├── providers.js      30 provider adapters and accepts levels
+│   │   ├── providers.js      37 provider adapters and accepts levels
 │   │   ├── upload.js         upload pipeline and worker pool
 │   │   ├── image.js          file type detection (images, video, audio, files)
 │   │   ├── formats.js        URL / Markdown / HTML / UBB / custom per file kind
@@ -438,7 +478,7 @@ npm run build        # rebuild public/assets and public/index.html
 npm test
 ```
 
-79 tests cover the HTTP layer (multipart, raw and JSON bodies, auth, limits, SSRF guard, thumbnails), file type detection, per-kind link formats, the static server (Open Graph injection, Brotli, ETags, 404 handling, path traversal), the capability rules and the request shape of every one of the 30 providers.
+77 tests cover the HTTP layer (multipart, raw and JSON bodies, auth, limits, SSRF guard, thumbnails), file type detection, per-kind link formats, the static server (Open Graph injection, Brotli, ETags, 404 handling, path traversal), the capability rules and the request shape of every one of the keyless providers plus the keyed-host key checks.
 
 Provider tests run against a recorded mock of each service and check URLs, headers, form fields and response parsing against the imgup reference implementation. They do not contact the real services, so a live upload still needs network access and, for keyed hosts, a valid key. Use **PicBed → host → Save & test upload** to verify a real account in one click.
 

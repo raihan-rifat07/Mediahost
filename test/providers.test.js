@@ -17,7 +17,7 @@ function text(body, init = {}) {
 const SCRIPT = {
   beeimg: () => json({ files: { url: '//beeimg.com/images/abc.png' } }),
   catbox: () => text('https://files.catbox.moe/abc.png\n'),
-  fastpic: () => text('<root><imagepath> https://i1.fastpic.org/big/abc.png </imagepath></root>'),
+  fastpic: () => text('<UploadSettings><imagepath>https://i1.fastpic.org/big/abc.png</imagepath><imageid>abc</imageid><session>s1</session><status>ok</status><error></error><viewurl>https://fastpic.org/view/1/abc.png.html</viewurl><viewfullurl>https://fastpic.org/view/1/abc.png.html</viewfullurl><thumbpath>https://i1.fastpic.org/thumb/abc.jpeg</thumbpath><sessionurl>https://fastpic.org/session/1/s1.html</sessionurl></UploadSettings>'),
   kappa: () => json({ link: 'https://kappa.lol/abc', ext: '.png' }),
   sxcu: () => json({ url: 'https://sxcu.net/abc' }),
   imgur: () => json({ data: { link: 'https://i.imgur.com/abc.png' } }),
@@ -26,6 +26,9 @@ const SCRIPT = {
   pomf: () => json({ success: true, files: [{ url: 'https://pomf2.lain.la/f/abc.png' }] }),
   tempsh: () => text('https://temp.sh/abc/photo.png\n'),
   tmpfiles: () => json({ status: 'success', data: { url: 'https://tmpfiles.org/abc/photo.png' } }),
+  x0at: () => text('https://x0.at/abc.png\n'),
+  uguu: () => json({ success: true, files: [{ url: 'https://n.uguu.se/abc.png' }] }),
+  pomf2: () => json({ success: true, files: [{ url: 'https://pomf2.lain.la/f/abc.png' }] }),
 }
 
 const EXPECT = {
@@ -40,6 +43,9 @@ const EXPECT = {
   pomf: 'https://pomf2.lain.la/f/abc.png',
   tempsh: 'https://temp.sh/abc/photo.png',
   tmpfiles: 'https://tmpfiles.org/abc/photo.png',
+  x0at: 'https://x0.at/abc.png',
+  uguu: 'https://n.uguu.se/abc.png',
+  pomf2: 'https://pomf2.lain.la/f/abc.png',
 }
 
 function recorder(handler) {
@@ -100,6 +106,7 @@ test('request shapes follow the provider reference flows', async () => {
       assert.equal(f.check_thumb, 'no')
       assert.equal(f.uploading, '1')
       assert.equal(f.file1.filename, 'image')
+      assert.match(c.headers['user-agent'], /Mozilla\/5\.0/)
     },
     kappa: c => assert.equal(fields(c.body).file.type, 'image/png'),
     sxcu: c => assert.equal(c.url, 'https://sxcu.net/api/files/create'),
@@ -128,6 +135,18 @@ test('request shapes follow the provider reference flows', async () => {
     tmpfiles: c => {
       assert.equal(c.url, 'https://tmpfiles.org/api/v1/upload')
       assert.equal(fields(c.body).file.filename, 'img.png')
+    },
+    x0at: c => {
+      assert.equal(c.url, 'https://x0.at/')
+      assert.equal(fields(c.body).file.filename, 'image')
+    },
+    uguu: c => {
+      assert.equal(c.url, 'https://uguu.se/upload.php')
+      assert.equal(fields(c.body)['files[]'].filename, 'img.png')
+    },
+    pomf2: c => {
+      assert.equal(c.url, 'https://pomf2.lain.la/upload.php')
+      assert.equal(fields(c.body)['files[]'].filename, 'img.png')
     },
   }
   for (const [id, check] of Object.entries(cases)) {
@@ -232,13 +251,122 @@ test('empty upstream URLs are rejected', async () => {
   await assert.rejects(uploadFile({ hostId: 'catbox', name: 'a.png', data: PNG, keys: {}, fetchImpl: impl }), /empty URL/)
 })
 
-test('registry exposes sixteen keyless hosts', () => {
-  assert.equal(PROVIDERS.length, 16)
-  assert.ok(PROVIDERS.every(p => p.auth === 'none' && p.keys.length === 0))
+test('registry exposes thirty-seven hosts: nineteen keyless, eighteen keyed', () => {
+  assert.equal(PROVIDERS.length, 37)
+  assert.equal(PROVIDERS.filter(p => p.auth === 'none').length, 19)
+  assert.equal(PROVIDERS.filter(p => p.auth === 'required').length, 18)
+  assert.equal(new Set(PROVIDERS.map(p => p.id)).size, 37)
+  assert.ok(PROVIDERS.filter(p => p.auth === 'none').every(p => p.keys.length === 0))
+  assert.ok(PROVIDERS.filter(p => p.auth === 'required').every(p => p.keys.length > 0))
   assert.ok(getProvider('IMGUR'))
   assert.equal(getProvider('nope'), null)
-  assert.equal(getProvider('gyazo'), null)
-  assert.equal(getProvider('pixeldrain'), null)
+  assert.ok(getProvider('gyazo'))
+  assert.ok(getProvider('pixeldrain'))
+  assert.ok(getProvider('uguu'))
+  assert.ok(getProvider('x0at'))
+  assert.ok(getProvider('pomf2'))
+})
+
+test('fastpic returns the site links and uses the real thumb in formats', async () => {
+  const { impl } = recorder(() => SCRIPT.fastpic())
+  const result = await uploadFile({ hostId: 'fastpic', name: 'a.png', data: PNG, keys: {}, fetchImpl: impl })
+  assert.equal(result.url, 'https://i1.fastpic.org/big/abc.png')
+  assert.deepEqual(result.links, {
+    thumb: 'https://i1.fastpic.org/thumb/abc.jpeg',
+    view: 'https://fastpic.org/view/1/abc.png.html',
+    session: 'https://fastpic.org/session/1/s1.html',
+  })
+  assert.equal(result.thumb, 'https://i1.fastpic.org/thumb/abc.jpeg')
+  assert.equal(result.formats.markdown, '[![thumb](https://i1.fastpic.org/thumb/abc.jpeg)](https://i1.fastpic.org/big/abc.png)')
+})
+
+test('fastpic options map to the site form fields', async () => {
+  const { impl, calls } = recorder(() => SCRIPT.fastpic())
+  await uploadFile({
+    hostId: 'fastpic',
+    name: 'a.png',
+    data: PNG,
+    keys: {},
+    fetchImpl: impl,
+    options: { thumb: 'text', thumb_text: 'Hi', thumb_size: 320, thumb_vertical: true, resize: '500', rotate: '90', optimization: true, jpeg_quality: 80, poster: true },
+  })
+  const f = fields(calls[0].body)
+  assert.equal(f.check_thumb, 'text')
+  assert.equal(f.thumb_text, 'Hi')
+  assert.equal(f.thumb_size, '320')
+  assert.equal(f.check_thumb_size_vertical, '1')
+  assert.equal(f.check_orig_resize, '1')
+  assert.equal(f.orig_resize, '500')
+  assert.equal(f.res_select, '500')
+  assert.equal(f.check_orig_rotate, '1')
+  assert.equal(f.orig_rotate, '90')
+  assert.equal(f.check_optimization, 'on')
+  assert.equal(f.jpeg_quality, '80')
+  assert.equal(f.check_poster, 'on')
+})
+
+test('fastpic options are sanitized: bad sizes and rotations fall back', async () => {
+  const { impl, calls } = recorder(() => SCRIPT.fastpic())
+  await uploadFile({ hostId: 'fastpic', name: 'a.png', data: PNG, keys: {}, fetchImpl: impl, options: { thumb: 'size', resize: '9999', rotate: '45', thumb_size: 9999 } })
+  const f = fields(calls[0].body)
+  assert.equal(f.orig_resize, '500')
+  assert.equal(f.orig_rotate, '0')
+  assert.equal(f.thumb_size, '400')
+})
+
+test('fastpic surfaces the site error text', async () => {
+  const { impl } = recorder(() => text('<UploadSettings><status>err</status><error>Sorry, uploading are not allowed.</error></UploadSettings>'))
+  await assert.rejects(uploadFile({ hostId: 'fastpic', name: 'a.png', data: PNG, keys: {}, fetchImpl: impl }), /fastpic error: Sorry, uploading are not allowed/)
+})
+
+test('keyed hosts fail fast without their key', async () => {
+  const { impl, calls } = recorder(() => json({}))
+  for (const [id, env] of [
+    ['pixeldrain', 'PIXELDRAIN_KEY'],
+    ['gyazo', 'GYAZO_TOKEN'],
+    ['cloudinary', 'CLOUDINARY_CLOUD_NAME'],
+    ['tixte', 'TIXTE_KEY'],
+    ['postimages', 'POSTIMAGES_KEY'],
+    ['zpic', 'ZPIC_KEY'],
+  ]) {
+    await assert.rejects(uploadFile({ hostId: id, name: 'a.png', data: PNG, keys: {}, fetchImpl: impl }), err => {
+      assert.equal(err.status, 400)
+      assert.equal(err.message, `please set ${env}`)
+      return true
+    })
+    assert.equal(calls.length, 0, `${id} must not call the network without a key`)
+  }
+})
+
+test('keyed hosts send their credentials the documented way', async () => {
+  const keys = {
+    PIXELDRAIN_KEY: 'pd-key',
+    GYAZO_TOKEN: 'gyazo-token',
+    CLOUDINARY_CLOUD_NAME: 'demo',
+    CLOUDINARY_API_KEY: 'ckey',
+    CLOUDINARY_API_SECRET: 'csecret',
+    TIXTE_KEY: 'tixte-key',
+    IMGHIPPO_KEY: 'hippo-key',
+    IMAGEKIT_PRIVATE_KEY: 'ik-key',
+  }
+  const { impl, calls } = recorder(() => json({ id: 'abc', url: 'https://gyazo.example/abc.png', secure_url: 'https://res.cloudinary.com/demo/image/upload/abc.png', data: { direct_url: 'https://tixte.example/abc.png', url: 'https://i.imghippo.com/abc.png' } }))
+  await uploadFile({ hostId: 'pixeldrain', name: 'a.png', data: PNG, keys, fetchImpl: impl })
+  assert.equal(calls[0].url, 'https://pixeldrain.com/api/file')
+  assert.equal(calls[0].headers.authorization, `Basic ${Buffer.from(':pd-key').toString('base64')}`)
+  await uploadFile({ hostId: 'gyazo', name: 'a.png', data: PNG, keys, fetchImpl: impl })
+  assert.equal(calls[1].url, 'https://upload.gyazo.com/api/upload')
+  assert.equal(calls[1].headers.authorization, 'Bearer gyazo-token')
+  await uploadFile({ hostId: 'cloudinary', name: 'a.png', data: PNG, keys, fetchImpl: impl })
+  assert.equal(calls[2].url, 'https://api.cloudinary.com/v1_1/demo/image/upload')
+  assert.equal(calls[2].headers.authorization, `Basic ${Buffer.from('ckey:csecret').toString('base64')}`)
+  await uploadFile({ hostId: 'tixte', name: 'a.png', data: PNG, keys, fetchImpl: impl })
+  assert.equal(calls[3].url, 'https://api.tixte.com/v1/upload')
+  assert.equal(calls[3].headers.authorization, 'tixte-key')
+  await uploadFile({ hostId: 'imghippo', name: 'a.png', data: PNG, keys, fetchImpl: impl })
+  assert.equal(fields(calls[4].body).api_key, 'hippo-key')
+  await uploadFile({ hostId: 'imagekit', name: 'a.png', data: PNG, keys, fetchImpl: impl })
+  assert.equal(calls[5].url, 'https://upload.imagekit.io/api/v1/files/upload')
+  assert.equal(calls[5].headers.authorization, `Basic ${Buffer.from('ik-key:').toString('base64')}`)
 })
 
 test('network failures become 502 upstream errors', async () => {

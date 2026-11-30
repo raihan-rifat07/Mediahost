@@ -17,31 +17,34 @@ function checkAccepts(provider, file) {
   )
 }
 
-async function sendFile({ provider, file, keys, fetchImpl }) {
-  const url = await provider.upload({ file, keys, fetch: fetchImpl })
+async function sendFile({ provider, file, keys, fetchImpl, options }) {
+  const out = await provider.upload({ file, keys, fetch: fetchImpl, options })
+  const url = typeof out === 'string' ? out : out?.url
   if (!url || typeof url !== 'string') throw new UpstreamError(`${provider.id} returned empty URL`)
-  return url.trim()
+  const links = out && typeof out === 'object' && out.links && typeof out.links === 'object' ? out.links : null
+  return { url: url.trim(), links }
 }
 
-async function uploadFile({ hostId, name, data, mime, keys, fetchImpl = fetch, thumbnail = false, style, custom }) {
+async function uploadFile({ hostId, name, data, mime, keys, fetchImpl = fetch, thumbnail = false, style, custom, options }) {
   const provider = getProvider(hostId)
   if (!provider) throw new InputError(`unknown host "${hostId}"`, 400)
   if (!data || !data.length) throw new InputError('file is empty', 400)
   const file = { ...describe(data, name, mime), data, name }
   checkAccepts(provider, file)
-  const url = await sendFile({ provider, file, keys, fetchImpl })
+  const { url, links } = await sendFile({ provider, file, keys, fetchImpl, options })
   let thumbUrl = null
   let warning = null
   if (thumbnail && file.image) {
     try {
       const thumbFile = await makeThumbnail(data)
-      thumbUrl = await sendFile({ provider, file: { ...thumbFile, name: 'thumb.jpg' }, keys, fetchImpl })
+      thumbUrl = (await sendFile({ provider, file: { ...thumbFile, name: 'thumb.jpg' }, keys, fetchImpl, options })).url
     } catch (error) {
       if (error instanceof UpstreamError) throw error
       warning = `thumbnail skipped: ${error.message}`
     }
   }
-  const item = { name: name || `file.${file.ext}`, url, thumb: thumbUrl, kind: file.kind }
+  const thumb = thumbUrl || (links && links.thumb) || null
+  const item = { name: name || `file.${file.ext}`, url, thumb, kind: file.kind }
   return {
     host: provider.id,
     name: item.name,
@@ -50,7 +53,8 @@ async function uploadFile({ hostId, name, data, mime, keys, fetchImpl = fetch, t
     kind: file.kind,
     ext: file.ext,
     url,
-    thumb: thumbUrl,
+    thumb,
+    links: links || null,
     warning,
     formats: formatAll(item, custom),
     text: formatLink(item, normalizeStyle(style), custom),

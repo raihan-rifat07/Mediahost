@@ -94,3 +94,44 @@ npm start   # http://localhost:3000, start command: node server.js
 ```
 
 Render: Blueprint via `render.yaml` (generated `ACCESS_TOKEN`, `DEFAULT_HOST=catbox`). No host keys to configure. Vercel/Railway/Docker as in the README.
+
+---
+
+# v3.0.0 — keyed hosts back, FastPic full features, 3 more keyless hosts (2026-11-30)
+
+User asked: add the remaining key-based sites too, add all fastpic.org features, and add more sites of this type. Fast.
+
+## What changed
+
+- **Hosts 16 → 37: 19 keyless + 18 keyed.** The 18 keyed hosts from v1.1.0 are back, using the v1 protocols verbatim (env var or browser key; a host stays dormant until its key is set, and an upload without one fails with a clear `400 please set <ENV>` instead of a confusing upstream 401). The UI already had per-host key fields + `X-Host-Keys`, so no UI change was needed.
+- **FastPic full features.** The site's own form fields are now replayed through `?api=1` and exposed as an `options` object on `/api/upload` (form field or JSON): thumbnail caption (`thumb`: size/text/filename/no), `thumb_text`, `thumb_size` (50–400), `thumb_vertical`, `resize` (150/320/500/640/800), `rotate` (0/90/180/270), `jpeg_quality`, `optimization`, `poster` (lifts the 512 KB / 1.164 MP hotlink limit). The response now carries the site's own links — `links.thumb` (real FastPic thumbnail), `links.view`, `links.session` — and Markdown/HTML/UBB formats use the real thumbnail. A browser UA is sent (the site answers bare/default UAs with "uploading are not allowed"). Full fastpic.org protocol (uploadmulti session flow, from-URL, my.php, delete) is documented in the sibling project FastPicAPI (`FastPicAPI-1.0.0.zip` / `fastpic-reverse-engineering.md`); MediaHost uses the lighter `api=1` flow because it returns all links in one XML response. No account/album features — the v2 UI (`/ui/new`) 302s guests.
+- **3 new keyless hosts, all live-verified:** x0.at (`POST /`, field `file` → plain-text URL), Uguu (`POST /upload.php`, `files[]` → JSON, 128 MiB max, files expire after 3 hours), Pomf2 (`POST /upload.php`, `files[]` → JSON, same pomf family as pomf.lain.la).
+- **Task cap 50 → 100** (file × host tasks), so `host=all` still works with 37 hosts.
+
+## Live probe 2026-11-30 (v3)
+
+| Host | Result |
+|---|---|
+| x0.at | OK — `https://x0.at/WfCS.png` (GET 200). Third upload from this VM then got `403 "Your IP is banned from uploading"` — aggressive abuse protection on the shared VM egress IP; works, but rate-sensitive. Expect it fine on Render. |
+| uguu | OK — `https://d.uguu.se/swfQuAYhoHUm.png` (GET 200; API returns `d.` or `n.` subdomains) |
+| pomf2 | OK — `https://pomf2.lain.la/f/904vhqgl.png` (GET 200) |
+| fastpic + options | OK — 1000×800 PNG via the API with `{"resize":"500","rotate":"90"}` → downloaded image is **400×500** (resize then rotate, exactly as the site does). Direct curl check: resize alone 1000×800 → 500×400; rotate alone → 800×1000 |
+| fastpic plain | OK — direct + `links.thumb/view/session`, all GET 200 |
+| pixeldrain (no key) | `400 please set PIXELDRAIN_KEY`, no network call made |
+| `host=all` (1 file) | **16/19 keyless OK**; fails: kappa 504 timeout, litterbox 502 `UND_ERR_SOCKET` (both VM-blocked, as in v2), x0.at 403 IP-ban (see above); all 18 keyed fail honestly as per-host `400 please set …` |
+
+Keyed hosts could **not** be live-verified — every one needs a real key. They ship per the v1 protocol + each host's documented API. ZPic's endpoint moved from `zpic.biz` to `zpic.org` with the site; that new endpoint is untested even in principle.
+
+Not added (probed, rejected): telegra.ph (`400 "Unknown error"`), filebin.net (upload works, 201, but downloads 302 to an interstitial page — no direct bytes), oshi.at / comfy.moe / doko.moe / mixtape.moe / kek.gg (connection timeout from this VM), nya.is (301 → blarapril.is, not probed under the new name), imgpile.com (Next.js, no mappable upload API), send.vis.ee (`400` without a session flow), 0x0.st (uploads disabled), transfer.sh (dead), file.io (API retired).
+
+## Verification
+
+- `npm test` **77/77 pass** (was 65/65): new registry test (37 hosts), fastpic links + options + sanitization + error text, keyed-host fail-fast (no network call) + credential shapes (pixeldrain/gyazo/cloudinary/tixte/imghippo/imagekit), new-host request shapes, API tests for `/api/hosts` (37), keyed 400, fastpic options through the handler, bad-options 400.
+- Live server (port 3123): `/api/hosts` 37 hosts (19 keyless / 18 keyed), fastpic options 9; all URLs above GET 200.
+- UI unchanged (same built assets `app.8c6ad8c0e0.js` / `app.3fb059500e.css`); README + `.env.example` rewritten for v3; Docker build unverified.
+
+## Known limits (v3)
+
+- Keyed hosts are unverified without keys — set a key and use PicBed → Save & test upload to verify a real account.
+- x0.at may rate-limit/ban a shared egress IP after repeated uploads; Render's IP should be fine.
+- Short-lived hosts expire (uguu 3h, tmpfiles/litterbox 1h, temp.sh 3d, uploadcare demo 24h) — mirror with `host=all`.

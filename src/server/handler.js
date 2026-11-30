@@ -119,6 +119,7 @@ async function parseUpload(req, limit) {
     thumbnail: url.searchParams.get('thumbnail'),
     custom: url.searchParams.get('custom'),
   }
+  let options = null
   const files = []
   const urls = []
   if (type.startsWith('multipart/form-data')) {
@@ -135,6 +136,7 @@ async function parseUpload(req, limit) {
     for (const [name, value] of form.entries()) {
       if (typeof value === 'string') {
         if (name === 'url' || name === 'urls') urls.push(...value.split(/\s+/).filter(Boolean))
+        else if (name === 'options') options = parseOptions(value)
         else if (name in fields && fields[name] == null) fields[name] = value
       } else {
         files.push({ name: value.name || 'image', mime: value.type, data: Buffer.from(await value.arrayBuffer()) })
@@ -148,6 +150,7 @@ async function parseUpload(req, limit) {
       throw new InputError('invalid JSON body', 400)
     }
     for (const name of Object.keys(fields)) if (fields[name] == null && json[name] != null) fields[name] = String(json[name])
+    if (json.options != null) options = parseOptions(json.options)
     if (typeof json.url === 'string') urls.push(json.url)
     if (Array.isArray(json.urls)) urls.push(...json.urls.map(String))
     const inline = Array.isArray(json.files) ? json.files : json.base64 ? [json] : []
@@ -163,7 +166,20 @@ async function parseUpload(req, limit) {
       data: body,
     })
   }
-  return { fields, files, urls }
+  return { fields, files, urls, options }
+}
+
+function parseOptions(value) {
+  let parsed = value
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed)
+    } catch {
+      throw new InputError('invalid options JSON', 400)
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new InputError('options must be an object', 400)
+  return parsed
 }
 
 function remoteName(rawUrl) {
@@ -178,7 +194,7 @@ function remoteName(rawUrl) {
 async function handleUpload(req, res) {
   const limit = config.maxUploadBytes()
   const keys = resolveKeys(req)
-  const { fields, files, urls } = await parseUpload(req, limit)
+  const { fields, files, urls, options } = await parseUpload(req, limit)
   const hostIds = resolveHosts(fields.host)
   const style = normalizeStyle(fields.format || 'markdown')
   const thumbnail = ['1', 'true', 'yes', 'on'].includes(String(fields.thumbnail || '').toLowerCase())
@@ -194,7 +210,7 @@ async function handleUpload(req, res) {
   // One task per file × host, so `host=all` mirrors a file to every host.
   const tasks = []
   for (const job of jobs) for (const hostId of hostIds) tasks.push({ job, hostId })
-  if (tasks.length > 50) throw new InputError('too many uploads in one request (max 50)', 400)
+  if (tasks.length > 100) throw new InputError('too many uploads in one request (max 100)', 400)
 
   const results = await pool(tasks, config.concurrency(), async ({ job, hostId }) => {
     try {
@@ -205,7 +221,7 @@ async function handleUpload(req, res) {
         data = remote.data
         mime = remote.mime
       }
-      const out = await uploadFile({ hostId, name: job.name, data, mime, keys, thumbnail, style, custom })
+      const out = await uploadFile({ hostId, name: job.name, data, mime, keys, thumbnail, style, custom, options })
       return { ok: true, ...out }
     } catch (error) {
       return {

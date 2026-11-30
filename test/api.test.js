@@ -11,6 +11,9 @@ global.fetch = async (url, init = {}) => {
   if (String(url).startsWith('https://beeimg.com')) return new Response('{"files":{"url":"//beeimg.com/images/k.png"}}', { status: 200 })
   if (String(url) === 'https://imgbb.com/json') return new Response('{"image":{"url":"https://i.ibb.co/x/image.png"}}', { status: 200 })
   if (String(url) === 'https://imgbb.com') return new Response('<html>auth_token="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"</html>', { status: 200 })
+  if (String(url).startsWith('https://fastpic.org/upload')) {
+    return new Response('<UploadSettings><imagepath>https://i1.fastpic.org/big/abc.png</imagepath><status>ok</status><error></error><viewurl>https://fastpic.org/view/1/abc.png.html</viewurl><thumbpath>https://i1.fastpic.org/thumb/abc.jpeg</thumbpath><sessionurl>https://fastpic.org/session/1/s1.html</sessionurl></UploadSettings>', { status: 200 })
+  }
   return realFetch(url, init)
 }
 
@@ -38,20 +41,75 @@ test('health and config are public', async () => {
   const health = await (await realFetch(`${base}/api/health`)).json()
   assert.equal(health.ok, true)
   const cfg = await (await realFetch(`${base}/api/config`)).json()
-  assert.equal(cfg.hostCount, 16)
+  assert.equal(cfg.hostCount, 37)
   assert.equal(cfg.thumbnails, true)
   assert.equal(cfg.authRequired, false)
 })
 
-test('hosts lists sixteen keyless providers', async () => {
+test('hosts lists thirty-seven providers: nineteen keyless, eighteen keyed', async () => {
   const out = await (await realFetch(`${base}/api/hosts`)).json()
-  assert.equal(out.hosts.length, 16)
-  assert.ok(out.hosts.every(h => h.auth === 'none' && h.keys.length === 0))
+  assert.equal(out.hosts.length, 37)
+  assert.equal(out.hosts.filter(h => h.auth === 'none').length, 19)
+  assert.equal(out.hosts.filter(h => h.auth === 'required').length, 18)
   const imgbb = out.hosts.find(h => h.id === 'imgbb')
   assert.equal(imgbb.auth, 'none')
   assert.deepEqual(imgbb.keys, [])
   assert.equal(imgbb.serverConfigured, true)
   assert.equal(out.hosts.find(h => h.id === 'catbox').serverConfigured, true)
+  const pixeldrain = out.hosts.find(h => h.id === 'pixeldrain')
+  assert.equal(pixeldrain.auth, 'required')
+  assert.deepEqual(pixeldrain.keys, [{ env: 'PIXELDRAIN_KEY', label: 'API key', secret: true, optional: false }])
+  assert.equal(pixeldrain.serverConfigured, false)
+  const fastpic = out.hosts.find(h => h.id === 'fastpic')
+  assert.equal(fastpic.options.length, 9)
+  assert.ok(fastpic.options.some(o => o.name === 'resize'))
+})
+
+test('keyed upload without a key fails with a clear message', async () => {
+  const fd = new FormData()
+  fd.append('file', new Blob([await png()], { type: 'image/png' }), 'k.png')
+  fd.append('host', 'pixeldrain')
+  const res = await realFetch(`${base}/api/upload`, { method: 'POST', body: fd })
+  const out = await res.json()
+  assert.equal(out.ok, false)
+  assert.equal(out.results[0].ok, false)
+  assert.equal(out.results[0].status, 400)
+  assert.equal(out.results[0].error, 'please set PIXELDRAIN_KEY')
+})
+
+test('fastpic options reach the site and links come back', async () => {
+  const before = upstream.length
+  const data = (await png()).toString('base64')
+  const res = await realFetch(`${base}/api/upload`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ host: 'fastpic', options: { resize: '500', thumb: 'text', thumb_text: 'Hi' }, files: [{ name: 'b.png', base64: `data:image/png;base64,${data}` }] }),
+  })
+  const out = await res.json()
+  assert.equal(out.ok, true)
+  assert.equal(out.results[0].url, 'https://i1.fastpic.org/big/abc.png')
+  assert.equal(out.results[0].links.thumb, 'https://i1.fastpic.org/thumb/abc.jpeg')
+  assert.equal(out.results[0].links.view, 'https://fastpic.org/view/1/abc.png.html')
+  const call = upstream.slice(before).find(entry => entry.url.startsWith('https://fastpic.org/upload'))
+  assert.ok(call, 'fastpic was called')
+  const sent = {}
+  for (const [name, value] of call.init.body.entries()) sent[name] = typeof value === 'string' ? value : value.name
+  assert.equal(sent.check_orig_resize, '1')
+  assert.equal(sent.orig_resize, '500')
+  assert.equal(sent.check_thumb, 'text')
+  assert.equal(sent.thumb_text, 'Hi')
+})
+
+test('bad options are rejected', async () => {
+  const data = (await png()).toString('base64')
+  const res = await realFetch(`${base}/api/upload`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ host: 'fastpic', options: ['resize'], files: [{ name: 'b.png', base64: `data:image/png;base64,${data}` }] }),
+  })
+  const out = await res.json()
+  assert.equal(out.ok, false)
+  assert.match(out.error, /options must be an object/)
 })
 
 test('multipart upload returns formatted links', async () => {
@@ -116,10 +174,10 @@ test('comma list mirrors one file to several hosts', async () => {
 test('removed hosts are unknown now', async () => {
   const fd = new FormData()
   fd.append('file', new Blob([await png()], { type: 'image/png' }), 'k.png')
-  fd.append('host', 'gyazo')
+  fd.append('host', 'notahost')
   const res = await realFetch(`${base}/api/upload`, { method: 'POST', body: fd })
   assert.equal(res.status, 400)
-  assert.match((await res.json()).error, /unknown host "gyazo"/)
+  assert.match((await res.json()).error, /unknown host "notahost"/)
 })
 
 test('thumbnail upload sends the original and a captioned jpeg', async () => {
