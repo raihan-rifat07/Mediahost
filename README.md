@@ -1,6 +1,6 @@
  <div align="center">
 
-<img src="public/assets/logo.png" width="104" alt="MediaHost logo" />
+![MediaHost banner](docs/banner.png)
 
 # MediaHost
 
@@ -16,6 +16,8 @@
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [File types](#file-type-support) · [Deployment](#deployment) · [Configuration](#configuration) · [API](#api-reference) · [Hosts](#supported-hosts)
 
+> **Live demo:** none linked — the Render service (`pichost.onrender.com`) did not return 200 on `/api/health` when checked on 2026-12-01, so no Live Demo button is included rather than linking a dead URL. Deploy it yourself with the [Render blueprint](#deployment) and the health check will tell you it is up.
+
 <br />
 
 <img src="docs/screenshots/upload-results.png" alt="MediaHost on desktop" width="100%" />
@@ -23,6 +25,34 @@
 </div>
 
 <br />
+
+## Table of contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [File type support](#file-type-support)
+- [Deployment](#deployment)
+- [Configuration](#configuration)
+- [API reference](#api-reference)
+- [Supported hosts](#supported-hosts)
+- [Performance](#performance)
+- [Social preview and icons](#social-preview-and-icons)
+- [Architecture](#architecture)
+- [Project structure](#project-structure)
+- [Development](#development)
+- [Testing](#testing)
+- [Security](#security)
+- [Troubleshooting](#troubleshooting)
+- [Limitations](#limitations)
+- [Changelog](#changelog)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
+
+---
 
 ## Overview
 
@@ -504,6 +534,38 @@ Third-party hosts have their own terms of service and retention policies. You ar
 | Imgur returns 429 or 403 | Imgur often blocks cloud IP ranges. Use your own client id or another host. |
 | `401 invalid or missing access token` | Enter the token on the unlock screen or send the `Authorization` header. |
 | Gallery is empty on another device | The gallery lives in the browser. Use **Settings → Data** to export and import. |
+
+## Limitations
+
+- **Keyed hosts are unverified live.** The 18 keyed hosts ship per their documented APIs and the v1 protocols, but every one needs a real key to upload, so none has been live-verified here. A missing key fails with a clear `please set <ENV>` message.
+- **Provider behaviour drifts.** Hosts change limits, endpoints, and retention without notice (ZPic already moved from `zpic.biz` to `zpic.org`). Use **PicBed → host → Save & test upload** to confirm a host before relying on it.
+- **Gallery is local.** The gallery lives in the browser (localStorage/IndexedDB) — it is empty on another device unless you export and import via **Settings → Data**.
+- **Vercel body cap.** Vercel caps request bodies at about 4.5 MB, so MediaHost lowers its limit to 4 MB there; videos and large files need Render, Railway, Docker, or a VPS.
+- **Short-lived hosts are for sharing, not storage.** Litterbox, Tmpfiles, Uguu, temp.sh, and the Uploadcare demo key delete files after hours — mirror important files to a permanent host too (`host=all` does that in one call).
+
+### Responsible use
+
+Third-party hosts have their own terms of service and retention policies. You are responsible for the content uploaded through your instance — do not use it to host illegal, abusive, or infringing material. On a public deployment, set `ACCESS_TOKEN` so strangers cannot use your instance as a free upload proxy.
+
+## Changelog
+
+| Version | Date | Notes |
+|---|---|---|
+| v2.0.0 | 2026-11-30 | 16 hosts, zero API keys; multi-host upload; Chevereto web flows for Freeimage/ImgBB; Litterbox, Pomf, temp.sh, Tmpfiles hosts; Uploadcare demo key fix |
+| v3.0.0 | 2026-11-30 | 37 hosts (19 keyless + 18 keyed), FastPic options + links, x0.at / Uguu / Pomf2 |
+| v3.0.1 | 2026-11-30 | Use the user's favicon.png logo everywhere (header, favicon, PWA icons, OG) |
+| v3.0.2 | 2026-11-30 | Logo bigger everywhere, white background removed, heights fixed |
+| _unreleased_ | 2026-12-01 | Sileo toasts and gooey search tabs; reverse-engineering doc removed; README links fixed (`fa59893`, on `main`, no tag yet) |
+
+## Roadmap
+
+- Live-verify the 18 keyed hosts once real keys are available, and record the results per host
+- Re-probe the hosts in [Not shipped](#not-shipped) — several were down or blocked from the build network only
+- Optional server-side gallery so uploads are visible across devices
+
+## Contributing
+
+Small, focused pull requests are welcome. Keep the runtime dependency-free (only `sharp` is optional, for thumbnails), keep the precompiled `public/` assets in sync when you change `src/web/` (`npm run build`), and run `npm test` before opening a PR. Do not add a database — the gallery stays in the browser by design.
 
 ## Credits
 
