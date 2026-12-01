@@ -1,7 +1,7 @@
 import { $, delegate, bus, esc } from './ui/dom.js'
 import { icon } from './ui/icons.js'
 import { initTooltips } from './ui/tooltip.js'
-import { toast } from './ui/toast.js'
+import { toast, syncToastTheme } from './ui/toast.js'
 import { animatePageIn, animateShell } from './ui/motion.js'
 import { settings } from './store.js'
 import { loadConfig, loadHosts, ApiError } from './api.js'
@@ -65,6 +65,8 @@ function applyTheme() {
   root.classList.remove('light', 'dark')
   root.classList.add(dark ? 'dark' : 'light')
   root.setAttribute('data-theme', dark ? 'dark' : 'light')
+
+  syncToastTheme()
 
   const meta = document.querySelector('meta[name="theme-color"]')
 

@@ -24,6 +24,87 @@ let state = { q: '', qUrl: '', hosts: new Set(), kinds: new Set(), from: '', to:
 const kindOfItem = item => item.kind || kindFromName(item.fileName || item.url, 'image')
 let root = null
 
+// Gooey search tabs (vendor, /vendor/gooey-search-tabs.js): replaces the
+// filename search box with a tabbed search bar. Tabs filter by file kind
+// (state.kinds, single-kind), the input live-filters by filename (state.q).
+// render() rebuilds the toolbar HTML, so the widget is destroyed and
+// re-mounted on every render; focus inside it is restored afterwards.
+const KIND_TABS = [
+  { label: 'All', value: 'all' },
+  { label: 'Images', value: 'image' },
+  { label: 'Videos', value: 'video' },
+  { label: 'Audio', value: 'audio' },
+  { label: 'Files', value: 'file' },
+]
+
+let gst = null
+let gstFocused = false
+let gstWasExpanded = false
+
+function destroyGst() {
+  if (gst) {
+    try {
+      gst.destroy()
+    } catch {
+      // already gone with the old toolbar
+    }
+
+    gst = null
+  }
+}
+
+function mountGst() {
+  const slot = root?.querySelector('#gst-slot')
+
+  if (!slot || typeof window === 'undefined' || !window.GooeySearchTabs) {
+    return
+  }
+
+  destroyGst()
+
+  const activeKind =
+    state.kinds.size === 1 ? [...state.kinds][0] : 'all'
+
+  gst = window.GooeySearchTabs.mount(slot, {
+    tabs: KIND_TABS,
+    defaultActiveTab: KIND_TABS.some(t => t.value === activeKind)
+      ? activeKind
+      : 'all',
+    placeholder: 'Search filename',
+    defaultValue: state.q,
+    defaultExpanded: state.q !== '',
+    preset: 'smooth',
+    gooey: true,
+    gooeyIntensity: 0.5,
+    theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+    onChange: value => {
+      state.q = value
+      state.limit = PAGE_SIZE
+      render()
+    },
+    onSearch: value => {
+      state.q = value
+      state.limit = PAGE_SIZE
+      render()
+    },
+    onTabChange: value => {
+      state.kinds =
+        value === 'all' ? new Set() : new Set([value])
+      state.limit = PAGE_SIZE
+      render()
+    },
+    // Escape / close collapses and clears the input; keep state in sync
+    // or the old filter would silently stay applied.
+    onExpandedChange: open => {
+      if (!open && state.q) {
+        state.q = ''
+        state.limit = PAGE_SIZE
+        render()
+      }
+    },
+  })
+}
+
 function filtered() {
   const q = state.q.trim().toLowerCase()
   const qu = state.qUrl.trim().toLowerCase()
@@ -91,7 +172,9 @@ function toolbar(total, list) {
     button({ type: 'tab', iconName, iconSize: 14, text, active: on, cls: 'h-full px-2.5! py-0!', attrs: `${attr}="${val}"` })
   return `<div class="flex w-full flex-col gap-3 rounded-2xl border border-border-secondary px-4 py-3 shadow-md">
     <div class="flex w-full flex-wrap items-center gap-2">
-      ${searchBox('q', 'search', 'Search filename', state.q)}
+      <div id="gst-slot" class="gst-slot w-full"></div>
+    </div>
+    <div class="flex w-full flex-wrap items-center gap-2">
       ${searchBox('qUrl', 'link', 'Search URL', state.qUrl)}
       <button type="button" data-toggle-panel aria-expanded="${state.panel}" class="group flex h-[36px] min-w-fit cursor-pointer items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-medium transition-all duration-fast ease-apple hover:border-accent hover:bg-accent/10 hover:-translate-y-px ${state.panel ? 'border-accent! bg-accent/10! text-accent' : 'bg-bg-secondary text-main'}">${icon('sliders', 16)}<span class="text-sm leading-[1.4] font-semibold">${state.panel ? 'Hide Filters' : 'Show Filters'}</span>${count ? `<span class="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold text-white tabular-nums">${count}</span>` : ''}${icon('chevronDown', 14, `transition-transform duration-fast ease-apple ${state.panel ? 'rotate-180' : ''}`)}</button>
       ${hasFilters() ? `<button type="button" data-clear-filters class="flex h-[36px] cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-accent/10">${icon('filterX', 15)}Clear filters</button>` : ''}
@@ -243,12 +326,31 @@ function render() {
   const prev = scrollEl ? scrollEl.scrollTop : 0
   const focusId = document.activeElement?.dataset?.search
   const caret = document.activeElement?.selectionStart
+  gstFocused = Boolean(
+    document.activeElement?.closest?.('#gst-slot'),
+  )
+  gstWasExpanded = gst ? gst.isExpanded() : false
+  destroyGst()
   const subtitle = hasFilters() ? `${list.length} of ${items.length} images` : `${items.length} image${items.length === 1 ? '' : 's'}`
   root.innerHTML = pageShell(
     pageHeader({ iconName: 'images', title: 'Gallery', subtitle, actions: button({ type: 'secondary', iconName: 'refresh', text: 'Refresh', loading: !loaded, attrs: 'data-refresh' }) }) +
       toolbar(items.length, list) +
       `<section class="flex min-h-[240px] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border-secondary shadow-md" aria-label="Gallery">${selectionBar(list)}<div data-scroll class="flex min-h-0 flex-1 flex-col overflow-auto p-4">${content(list)}</div></section>`,
   )
+  mountGst()
+  if (gstFocused && gst) {
+    // Restore focus where it was: expanded search -> input, collapsed
+    // (e.g. just Escape-collapsed) -> the search trigger, not a re-expand.
+    if (gstWasExpanded && !gst.isExpanded()) {
+      gst.expand()
+    } else if (!gstWasExpanded) {
+      root
+        .querySelector('#gst-slot .gooey-search-tabs-trigger')
+        ?.focus()
+    }
+  }
+  gstFocused = false
+  gstWasExpanded = false
   const next = root.querySelector('[data-scroll]')
   if (next) next.scrollTop = prev
   if (focusId) {
@@ -313,7 +415,10 @@ function lightbox(list, startIndex) {
           paint()
         }
         const copy = event.target.closest('[data-lb-copy]')
-        if (copy && (await copyText(copy.dataset.lbCopy))) toast.success('Copy Success')
+        if (copy) {
+          if (await copyText(copy.dataset.lbCopy)) toast.success('Copy Success')
+          else toast.error('Copy failed')
+        }
       })
       const onKey = event => {
         if (event.key === 'ArrowLeft' && index > 0) {
@@ -507,8 +612,10 @@ export async function mount(el) {
     const item = byId(t.dataset.id)
     if (!item) return
     const act = t.dataset.act
-    if (act === 'copy' && (await copyText(linkOf(item)))) toast.success('Copy Success')
-    else if (act === 'edit') editDialog(item)
+    if (act === 'copy') {
+      if (await copyText(linkOf(item))) toast.success('Copy Success')
+      else toast.error('Copy failed')
+    } else if (act === 'edit') editDialog(item)
     else if (act === 'delete') deleteItems([item])
     else if (act === 'open') {
       const list = filtered()
@@ -517,7 +624,10 @@ export async function mount(el) {
   })
   on('click', '[data-multi-copy]', async () => {
     const list = items.filter(i => selected.has(i.id))
-    if (list.length && (await copyText(list.map(linkOf).join('\n')))) toast.success('Copy Success')
+    if (list.length) {
+      if (await copyText(list.map(linkOf).join('\n'))) toast.success('Copy Success')
+      else toast.error('Copy failed')
+    }
   })
   on('click', '[data-multi-delete]', () => deleteItems(items.filter(i => selected.has(i.id))))
   on('click', '[data-batch-edit]', () => {
@@ -534,6 +644,7 @@ export async function mount(el) {
   )
 
   return () => {
+    destroyGst()
     for (const fn of cleanups) fn()
     root = null
   }

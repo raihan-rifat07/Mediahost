@@ -595,7 +595,10 @@ export function mount(root) {
     delegate(root, 'click', '#url-btn', urlDialog),
     delegate(root, 'click', '[data-copy]', async (_, el) => {
       const task = tasks.find(t => t.id === el.dataset.copy)
-      if (task && (await copyText(linkFor(task)))) toast.success('Copy Success')
+      if (task) {
+        if (await copyText(linkFor(task))) toast.success('Copy Success')
+        else toast.error('Copy failed')
+      }
     }),
     delegate(root, 'click', '[data-retry]', (_, el) => {
       const task = tasks.find(t => t.id === el.dataset.retry)
@@ -623,7 +626,10 @@ export function mount(root) {
     }),
     delegate(root, 'click', '#copy-all', async () => {
       const done = tasks.filter(t => t.status === 'done')
-      if (done.length && (await copyText(done.map(linkFor).join('\n')))) toast.success(`${done.length} link${done.length > 1 ? 's' : ''} copied`)
+      if (done.length) {
+        if (await copyText(done.map(linkFor).join('\n'))) toast.success(`${done.length} link${done.length > 1 ? 's' : ''} copied`)
+        else toast.error('Copy failed')
+      }
     }),
   )
 

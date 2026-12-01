@@ -1,22 +1,52 @@
 @import "tailwindcss";
-@import "gooey-toast/styles.css";
 @import "./theme.css";
 @import "./utilities.css";
 @import "./layout.css";
 
 @layer components {
-  .gooey-toast,
-  [data-gooey-toast],
-  [data-sonner-toast] {
+  /* Sileo toasts (vendor): keep the viewport above the app chrome. */
+  [data-sileo-viewport] {
     z-index: 99999;
     font-family: inherit;
-    color: var(--color-text-primary);
-    background: var(--color-surface-elevated);
-    border: 1px solid var(--color-border);
-    border-radius: 18px;
-    box-shadow: var(--shadow-lg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+  }
+
+  /* Gooey search tabs (vendor): match the app theme. The lib's own
+     [data-theme="dark"] rules set the same vars on the wrapper, so the
+     dark block below needs the extra specificity to win. */
+  .gst-slot {
+    --gst-bg: var(--color-surface-elevated);
+    --gst-text: var(--color-text-secondary);
+    --gst-input-text: var(--color-text-primary);
+    --gst-placeholder: var(--color-text-tertiary);
+    --gst-focus-ring: var(--color-accent);
+    --gst-tab-indicator-bg: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    --gst-tab-active-text: var(--color-accent);
+    --gst-bridge-bg: var(--color-surface-elevated);
+    /* The lib caps the widget to the slot width, which squeezes the tab
+       strip and clips the leftmost tabs on narrow screens. Let the widget
+       keep its natural width and scroll the slot instead. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gst-slot::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gst-slot .gooey-search-tabs-wrapper {
+    width: auto !important;
+    max-width: none;
+  }
+
+  .gst-slot .gooey-search-tabs-wrapper[data-theme='dark'] {
+    --gst-bg: var(--color-surface-elevated);
+    --gst-text: var(--color-text-secondary);
+    --gst-input-text: var(--color-text-primary);
+    --gst-placeholder: var(--color-text-tertiary);
+    --gst-focus-ring: var(--color-accent);
+    --gst-tab-indicator-bg: color-mix(in srgb, var(--color-accent) 16%, transparent);
+    --gst-tab-active-text: var(--color-accent);
+    --gst-bridge-bg: var(--color-surface-elevated);
   }
 }
 

@@ -109,10 +109,12 @@ export async function mount(root) {
     delegate(root, 'click', '[data-copy-info]', async () => {
       const text = rows(getConfigSync()).map(([k, v]) => `${k}: ${v}`).join('\n')
       if (await copyText(text)) toast.success('Copied')
+      else toast.error('Copy failed')
     }),
 
     delegate(root, 'click', '[data-copy-curl]', async () => {
       if (await copyText(curl(location.origin, getConfigSync()))) toast.success('Copied')
+      else toast.error('Copy failed')
     }),
 
     delegate(root, 'click', '[data-recheck]', async () => {
