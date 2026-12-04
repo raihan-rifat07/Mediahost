@@ -1,6 +1,6 @@
 const { PROVIDERS } = require('./providers')
 
-const VERSION = '3.0.0'
+const VERSION = '3.0.1'
 
 function envNumber(name, fallback) {
   const value = Number(process.env[name])
