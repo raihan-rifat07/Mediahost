@@ -1,91 +1,61 @@
- <div align="center">
+<!-- ==================== HEADER ==================== -->
 
-![MediaHost banner](docs/banner.png)
+<p align="center">
+  <img src="public/favicon.png" alt="MediaHost Logo" width="110">
+</p>
 
-# MediaHost
+<h1 align="center">MediaHost</h1>
 
-**Your own upload gateway for images, GIFs, videos and files. 37 hosts — 19 with zero API keys, 18 more with your own key — one fast interface, one simple API.**
+<p align="center">
+  <strong>Your own upload gateway for images, GIFs, videos and files</strong>
+</p>
 
-[![Node](https://img.shields.io/badge/node-%E2%89%A5%2020-3c873a?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
-[![Runtime deps](https://img.shields.io/badge/runtime%20dependencies-0-007aff?style=flat-square)](package.json)
-[![Hosts](https://img.shields.io/badge/upload%20targets-37-6366f1?style=flat-square)](#supported-hosts)
-[![File types](https://img.shields.io/badge/file%20types-images%20%C2%B7%20GIF%20%C2%B7%20video%20%C2%B7%20audio%20%C2%B7%20any-f97316?style=flat-square)](#file-type-support)
-[![Tests](https://img.shields.io/badge/tests-77%20passing-22c55e?style=flat-square)](#testing)
-[![Deploy](https://img.shields.io/badge/deploy-Render%20%7C%20Vercel%20%7C%20Railway%20%7C%20Docker-0ea5e9?style=flat-square)](#deployment)
-[![License](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
+<p align="center">
+  37 hosts — 19 with zero API keys, 18 more with your own key — one fast interface, one simple API.
+  <br>
+  Built with Node.js, vanilla JavaScript, and Tailwind CSS. No database, no runtime dependencies.
+</p>
 
-[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [File types](#file-type-support) · [Deployment](#deployment) · [Configuration](#configuration) · [API](#api-reference) · [Hosts](#supported-hosts)
+<p align="center">
+  <a href="https://github.com/raihan-rifat07/Mediahost">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub">
+  </a>
+</p>
 
-> **Live demo:** none linked — the Render service (`pichost.onrender.com`) did not return 200 on `/api/health` when checked on 2026-12-01, so no Live Demo button is included rather than linking a dead URL. Deploy it yourself with the [Render blueprint](#deployment) and the health check will tell you it is up.
+<p align="center">
+  <img src="https://img.shields.io/github/stars/raihan-rifat07/Mediahost?style=for-the-badge&logo=github&label=Stars" alt="Stars">
+  <img src="https://img.shields.io/github/forks/raihan-rifat07/Mediahost?style=for-the-badge&logo=github&label=Forks" alt="Forks">
+  <img src="https://img.shields.io/github/issues/raihan-rifat07/Mediahost?style=for-the-badge&label=Issues" alt="Issues">
+  <img src="https://img.shields.io/github/last-commit/raihan-rifat07/Mediahost?style=for-the-badge&label=Last Commit" alt="Last Commit">
+</p>
 
-<br />
+<p align="center">
+  <img src="https://img.shields.io/badge/node-%E2%89%A5%2020-3c873a?style=flat-square&logo=node.js&logoColor=white" alt="Node">
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-007aff?style=flat-square" alt="Runtime dependencies">
+  <img src="https://img.shields.io/badge/upload%20targets-37-6366f1?style=flat-square" alt="Hosts">
+  <img src="https://img.shields.io/badge/file%20types-images%20%C2%B7%20GIF%20%C2%B7%20video%20%C2%B7%20audio%20%C2%B7%20any-f97316?style=flat-square" alt="File types">
+  <img src="https://img.shields.io/badge/tests-77%20passing-22c55e?style=flat-square" alt="Tests">
+  <img src="https://img.shields.io/badge/deploy-Render%20%7C%20Vercel%20%7C%20Railway%20%7C%20Docker-0ea5e9?style=flat-square" alt="Deploy">
+  <img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="License">
+</p>
 
-<img src="docs/screenshots/upload-results.png" alt="MediaHost on desktop" width="100%" />
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#deployment">Deployment</a>
+</p>
 
-</div>
-
-<br />
-
-## Table of contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Quick start](#quick-start)
-- [File type support](#file-type-support)
-- [Deployment](#deployment)
-- [Configuration](#configuration)
-- [API reference](#api-reference)
-- [Supported hosts](#supported-hosts)
-- [Performance](#performance)
-- [Social preview and icons](#social-preview-and-icons)
-- [Architecture](#architecture)
-- [Project structure](#project-structure)
-- [Development](#development)
-- [Testing](#testing)
-- [Security](#security)
-- [Troubleshooting](#troubleshooting)
-- [Limitations](#limitations)
-- [Changelog](#changelog)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [Credits](#credits)
-- [License](#license)
+> **Live demo:** none linked — the Render service (`pichost.onrender.com`) returns 404 as of 2026-12-05, so no Live Demo button is included rather than linking a dead URL. Deploy it yourself with the [Render blueprint](#deployment) and the health check will tell you it is up.
 
 ---
 
-## Overview
-
-MediaHost merges two excellent open source projects into a deployable web service:
-
-- the **upload engine of [imgup](https://github.com/DeadNews/imgup)** (16 hosts, link formats, captioned thumbnails, parallel uploads), rewritten in dependency-free Node.js and extended to every file type, and
-- the **interface of [PicList](https://github.com/Kuingsmile/PicList)** (sidebar layout, upload card, gallery, PicBed switcher, themes), rebuilt as a fast English-only web app with a dedicated mobile layout.
-
-The Electron desktop shell and the Rust command line of the originals are intentionally gone. What remains is a lean server and a precompiled web interface that you can host anywhere in minutes.
-
-## Features
-
-| | |
-|---|---|
-| **Every file type** | Images (PNG, JPEG, GIF, WebP, AVIF, HEIC, SVG…), video (MP4, WebM, MOV, MKV…), audio, documents and archives. Types are detected from the file bytes, not only the extension. |
-| **37 upload targets** | Catbox, Imgur, ImgBB, Gofile, Tmpfiles, temp.sh, Litterbox, Pomf, FastPic, x0.at, Uguu and 26 more. 19 work with no key at all; 18 more work with your own API key. Each host declares what it accepts and MediaHost blocks mismatches with a clear message. |
-| **Mirror to every host** | `host=all` uploads one file to all 37 hosts at once, or pass a comma list (`host=catbox,beeimg`) for a few. Every result comes back with its own link. |
-| **Real host logos** | Every host shows its own logo, loaded from a bundled copy, then from the site's favicon, then from a lettered fallback. |
-| **Two layouts, one design** | A collapsible **side menu** on desktop and a **floating action bar** on phones with a centre Upload button, a compact top bar, bottom-sheet pickers and hide-on-scroll behaviour. |
-| **Gallery** | Grid or table, video and audio previews, file tiles, search by name or URL, filters for host, file type and date, multi-select, batch copy, batch URL rewrite, lightbox with a real video player. |
-| **Smart link formats** | URL, Markdown, HTML, UBB and custom templates. Videos become `<video>` tags, audio becomes `<audio>`, files become links. |
-| **Captioned thumbnails** | 300 px JPEG with a `WxH (FORMAT) [size]` caption for images, uploaded next to the original. |
-| **Every way to upload** | Drag and drop, file picker, paste from clipboard, clipboard button, remote URLs. |
-| **Parallel queue** | Configurable concurrency, live progress, retry for failed files, automatic browser-side compression for oversized images. |
-| **Social preview** | Open Graph and Twitter card tags with a generated 1200×630 image, so shared links look great. Installable as a PWA. |
-| **Lightning fast** | 32 KiB of JavaScript and 10 KiB of CSS over the wire, Brotli, ETags, immutable caching, one request per page load. |
-| **No keys for 19 hosts** | BeeImg, Catbox, FastPic, Gofile, Imgbox, Kappa, Pixhost, SXCU, Imgur, Freeimage, ImgBB, Uploadcare, Litterbox, Pomf, Pomf2, temp.sh, Tmpfiles, Uguu and x0.at work without an API key, account or login. Freeimage and ImgBB replay their website's guest upload flow (home page token + session cookie); Imgur uses its public web client id; Uploadcare uses its official public demo key. |
-| **18 keyed hosts** | Cloudinary, Pixeldrain, Gyazo, ImageKit, Tixte, FilePost, Imghippo, Imgchest, Lensdump, Postimages, ThumbSnap, ImageBan, ImgLink, Pixvid, Redacted, Upl.io, vgy.me and ZPic work with your own API key — set it as an env var on the server or save it in the browser on the Picbeds page. A host stays dormant until its key is set. |
-| **Access control** | Optional `ACCESS_TOKEN`, per-IP rate limiting, SSRF-protected URL uploads. |
-| **HTTP API** | Multipart, raw body and JSON uploads. Ready to script with `curl`. |
-| **Zero runtime dependencies** | Plain Node.js. `sharp` is optional and only used for thumbnails. |
-
 ## Screenshots
+
+<p align="center"><img src="docs/screenshots/upload-results.png" alt="MediaHost on desktop" width="100%" /></p>
 
 ### Desktop
 
@@ -119,115 +89,83 @@ The Electron desktop shell and the Rust command line of the originals are intent
 
 > Host logos are fetched from each site at runtime, so they appear as soon as the page can reach the internet. The screenshots above were captured offline and therefore show the lettered fallbacks.
 
-## Quick start
+## Overview
 
-Requirements: **Node.js 20 or newer**.
+MediaHost merges two excellent open source projects into a deployable web service:
 
-```bash
-git clone https://github.com/raihan-rifat07/Mediahost.git
-cd Mediahost
-npm install
-cp .env.example .env
-npm start
+- the **upload engine of [imgup](https://github.com/DeadNews/imgup)** (16 hosts, link formats, captioned thumbnails, parallel uploads), rewritten in dependency-free Node.js and extended to every file type, and
+- the **interface of [PicList](https://github.com/Kuingsmile/PicList)** (sidebar layout, upload card, gallery, PicBed switcher, themes), rebuilt as a fast English-only web app with a dedicated mobile layout.
+
+The Electron desktop shell and the Rust command line of the originals are intentionally gone. What remains is a lean server and a precompiled web interface that you can host anywhere in minutes.
+
+### Project Highlights
+
+| Component | Technology |
+|---|---|
+| Backend | Node.js 20+ (no runtime dependencies) |
+| Frontend | Vanilla JavaScript, Tailwind CSS 4 |
+| Upload targets | 37 hosts (19 keyless, 18 keyed) |
+| File types | Images, GIFs, video, audio, documents, archives |
+| Gallery | Browser-local (localStorage / IndexedDB) |
+| Access control | Optional `ACCESS_TOKEN`, per-IP rate limiting |
+| Tests | 77 automated tests (`node --test`) |
+| Deployment | Render, Vercel, Railway, Docker, any VPS |
+
+## Features
+
+| | |
+|---|---|
+| **Every file type** | Images (PNG, JPEG, GIF, WebP, AVIF, HEIC, SVG…), video (MP4, WebM, MOV, MKV…), audio, documents and archives. Types are detected from the file bytes, not only the extension. |
+| **37 upload targets** | Catbox, Imgur, ImgBB, Gofile, Tmpfiles, temp.sh, Litterbox, Pomf, FastPic, x0.at, Uguu and 26 more. 19 work with no key at all; 18 more work with your own API key. Each host declares what it accepts and MediaHost blocks mismatches with a clear message. |
+| **Mirror to every host** | `host=all` uploads one file to all 37 hosts at once, or pass a comma list (`host=catbox,beeimg`) for a few. Every result comes back with its own link. |
+| **Real host logos** | Every host shows its own logo, loaded from a bundled copy, then from the site's favicon, then from a lettered fallback. |
+| **Two layouts, one design** | A collapsible **side menu** on desktop and a **floating action bar** on phones with a centre Upload button, a compact top bar, bottom-sheet pickers and hide-on-scroll behaviour. |
+| **Gallery** | Grid or table, video and audio previews, file tiles, search by name or URL, filters for host, file type and date, multi-select, batch copy, batch URL rewrite, lightbox with a real video player. |
+| **Smart link formats** | URL, Markdown, HTML, UBB and custom templates. Videos become `<video>` tags, audio becomes `<audio>`, files become links. |
+| **Captioned thumbnails** | 300 px JPEG with a `WxH (FORMAT) [size]` caption for images, uploaded next to the original. |
+| **Every way to upload** | Drag and drop, file picker, paste from clipboard, clipboard button, remote URLs. |
+| **Parallel queue** | Configurable concurrency, live progress, retry for failed files, automatic browser-side compression for oversized images. |
+| **Social preview** | Open Graph and Twitter card tags with a generated 1200×630 image, so shared links look great. Installable as a PWA. |
+| **Lightning fast** | 32 KiB of JavaScript and 10 KiB of CSS over the wire, Brotli, ETags, immutable caching, one request per page load. |
+| **No keys for 19 hosts** | BeeImg, Catbox, FastPic, Gofile, Imgbox, Kappa, Pixhost, SXCU, Imgur, Freeimage, ImgBB, Uploadcare, Litterbox, Pomf, Pomf2, temp.sh, Tmpfiles, Uguu and x0.at work without an API key, account or login. Freeimage and ImgBB replay their website's guest upload flow (home page token + session cookie); Imgur uses its public web client id; Uploadcare uses its official public demo key. |
+| **18 keyed hosts** | Cloudinary, Pixeldrain, Gyazo, ImageKit, Tixte, FilePost, Imghippo, Imgchest, Lensdump, Postimages, ThumbSnap, ImageBan, ImgLink, Pixvid, Redacted, Upl.io, vgy.me and ZPic work with your own API key — set it as an env var on the server or save it in the browser on the Picbeds page. A host stays dormant until its key is set. |
+| **Access control** | Optional `ACCESS_TOKEN`, per-IP rate limiting, SSRF-protected URL uploads. |
+| **HTTP API** | Multipart, raw body and JSON uploads. Ready to script with `curl`. |
+| **Zero runtime dependencies** | Plain Node.js. `sharp` is optional and only used for thumbnails. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    B[Browser UI<br/>desktop sidebar · mobile floating bar]
+    C[curl / scripts / bots]
+  end
+  B -->|multipart + X-Host-Keys| API
+  C -->|multipart · raw · JSON| API
+  subgraph MediaHost
+    API[HTTP handler<br/>auth · rate limit · parsing] --> U[Upload service<br/>type detection · host rules]
+    U --> T[Thumbnail maker]
+    U --> P[37 provider adapters]
+  end
+  P --> H1[(Catbox)]
+  P --> H2[(Imgur)]
+  P --> H3[(ImgBB)]
+  P --> H4[(… 34 more)]
 ```
 
-Open **http://localhost:3000**. Every host works immediately — no API keys to paste anywhere.
+The same handler runs under `server.js` (Render, Railway, Docker, VPS) and under `api/*.js` (Vercel functions).
 
-> `npm install` fetches `sharp` (optional, thumbnails only). If it cannot be installed MediaHost still runs and simply disables the thumbnail option.
+## Technology Stack
 
-### Bundle the real host logos (optional, recommended)
-
-```bash
-npm run logos
-```
-
-Downloads every host's favicon into `public/assets/hosts/` so logos are served from your own domain and cached for a week. Run it once before you deploy. Without it the interface still shows logos, fetched from the favicon services at runtime.
-
-## File type support
-
-MediaHost detects the real type of every file from its first bytes and falls back to the file name and the browser's declared type.
-
-| Kind | Examples | Link formats |
-|---|---|---|
-| **Image** | PNG, JPEG, GIF, WebP, AVIF, HEIC, BMP, TIFF, SVG, ICO | `![]()` · `<img>` · `[img]` |
-| **Video** | MP4, WebM, MOV, MKV, AVI, FLV, 3GP, OGV | `[name](url)` · `<video controls>` · `[video]` |
-| **Audio** | MP3, WAV, OGG, M4A, FLAC, AAC, Opus | `[name](url)` · `<audio controls>` · `[url]` |
-| **File** | PDF, ZIP, RAR, 7Z, DOCX, XLSX, TXT… | `[name](url)` · `<a href>` · `[url]` |
-
-Hosts differ in what they allow, so every host has an **accepts** level shown as a badge in the interface:
-
-| Level | Meaning | Hosts |
-|---|---|---|
-| **Any file** | Images, video, audio, documents, archives | Catbox, Gofile, Kappa, SXCU, Uploadcare, Litterbox, Pomf, temp.sh, Tmpfiles |
-| **Images + video** | Pictures, GIFs and video clips | Imgur |
-| **Images** | Pictures and GIFs only | BeeImg, FastPic, Imgbox, Pixhost, Freeimage, ImgBB |
-
-If you pick a host that cannot take a file, MediaHost refuses it up front (`415`) and suggests hosts that can. The levels follow each service's published behaviour and can change on their side; use **PicBed → host → Save & test upload** to confirm a host.
-
-Thumbnails apply to images only. For videos and files the thumbnail option is skipped without failing the upload.
-
-## Deployment
-
-The repository is deploy ready. No build step is required because the interface ships precompiled in `public/`.
-
-### Render
-
-1. Push the project to GitHub.
-2. In Render choose **New → Blueprint** and select the repository. `render.yaml` configures everything, including a generated `ACCESS_TOKEN`.
-3. After the first deploy open the service **Environment** tab to read the token.
-
-Free instances sleep when idle and wake on the next request. `MAX_UPLOAD_MB` defaults to 50; raise it for larger videos if your plan has the memory (uploads are buffered).
-
-### Vercel
-
-1. Import the repository. Framework preset: **Other**. Leave the build command empty.
-2. Add environment variables (`ACCESS_TOKEN` is strongly recommended).
-3. Deploy. `public/` is served statically, every file in `api/` becomes a serverless function, and `api/page.js` renders the home page so the social preview URLs match your domain.
-
-```bash
-npm i -g vercel
-vercel --prod
-```
-
-Vercel caps request bodies at about 4.5 MB, so MediaHost lowers its limit to **4 MB** there and the interface compresses larger *images* in the browser automatically. **Videos and other large files need Render, Railway, Docker or a VPS.**
-
-### Railway
-
-Create a project from the repository. `railway.json` already holds the start command and health check. Add your variables in the **Variables** tab.
-
-### Docker
-
-```bash
-docker build -t mediahost .
-docker run -d --name mediahost -p 3000:3000 --env-file .env mediahost
-```
-
-### Any VPS
-
-```bash
-npm install --omit=dev
-PORT=8080 node server.js
-```
-
-Put it behind Nginx, Caddy or Traefik for HTTPS. Set `client_max_body_size` (Nginx) to at least `MAX_UPLOAD_MB`.
-
-## Configuration
-
-Everything is configured through environment variables. A `.env` file in the project root is loaded automatically.
-
-| Variable | Default | Description |
-|---|---|---|
-| `PORT` | `3000` | HTTP port for `server.js`. |
-| `ACCESS_TOKEN` | empty | One or more comma separated tokens. When set, the API and interface require it. |
-| `DEFAULT_HOST` | `catbox` | Host preselected for new visitors and used when an API call omits `host`. |
-| `MAX_UPLOAD_MB` | `50` (`4` on Vercel) | Largest accepted file. |
-| `UPLOAD_JOBS` | `4` | Parallel uploads per API request (1 to 16). |
-| `RATE_LIMIT_PER_MIN` | `120` | Requests per IP per minute. |
-| `CORS_ORIGIN` | `*` | Value of `Access-Control-Allow-Origin`. |
-
-The 19 keyless hosts need nothing. The 18 keyed hosts each need their key as an env var (see `.env.example` for the full list, e.g. `PIXELDRAIN_KEY`, `GYAZO_TOKEN`, `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` + `CLOUDINARY_CLOUD_NAME`) or saved in the browser on the Picbeds page, which sends only that host's keys in the `X-Host-Keys` header. A keyed host without its key answers `please set <ENV>` on upload.
-
-> **Security note.** Set `ACCESS_TOKEN` on public deployments so strangers cannot use your instance as a free upload proxy.
+| Technology | Purpose |
+|---|---|
+| Node.js 20+ | Backend runtime (built-ins only, no runtime dependencies) |
+| Vanilla JavaScript | Frontend logic (ES modules, no framework) |
+| Tailwind CSS 4 | Interface styling, compiled at build time |
+| esbuild | Frontend bundling and minification |
+| sharp (optional) | Captioned thumbnails |
+| node:test | Automated tests (77 tests) |
 
 ## API reference
 
@@ -325,6 +263,116 @@ Failed files appear as `{ "ok": false, "name": "...", "status": 415, "error": "I
 | `429` | Rate limit exceeded. |
 | `502` / `504` | The upstream host failed, was unreachable or timed out. |
 
+## Quick start
+
+Requirements: **Node.js 20 or newer**.
+
+```bash
+git clone https://github.com/raihan-rifat07/Mediahost.git
+cd Mediahost
+npm install
+cp .env.example .env
+npm start
+```
+
+Open **http://localhost:3000**. Every host works immediately — no API keys to paste anywhere.
+
+> `npm install` fetches `sharp` (optional, thumbnails only). If it cannot be installed MediaHost still runs and simply disables the thumbnail option.
+
+### Bundle the real host logos (optional, recommended)
+
+```bash
+npm run logos
+```
+
+Downloads every host's favicon into `public/assets/hosts/` so logos are served from your own domain and cached for a week. Run it once before you deploy. Without it the interface still shows logos, fetched from the favicon services at runtime.
+
+## Configuration
+
+Everything is configured through environment variables. A `.env` file in the project root is loaded automatically.
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | HTTP port for `server.js`. |
+| `ACCESS_TOKEN` | empty | One or more comma separated tokens. When set, the API and interface require it. |
+| `DEFAULT_HOST` | `catbox` | Host preselected for new visitors and used when an API call omits `host`. |
+| `MAX_UPLOAD_MB` | `50` (`4` on Vercel) | Largest accepted file. |
+| `UPLOAD_JOBS` | `4` | Parallel uploads per API request (1 to 16). |
+| `RATE_LIMIT_PER_MIN` | `120` | Requests per IP per minute. |
+| `CORS_ORIGIN` | `*` | Value of `Access-Control-Allow-Origin`. |
+
+The 19 keyless hosts need nothing. The 18 keyed hosts each need their key as an env var (see `.env.example` for the full list, e.g. `PIXELDRAIN_KEY`, `GYAZO_TOKEN`, `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` + `CLOUDINARY_CLOUD_NAME`) or saved in the browser on the Picbeds page, which sends only that host's keys in the `X-Host-Keys` header. A keyed host without its key answers `please set <ENV>` on upload.
+
+> **Security note.** Set `ACCESS_TOKEN` on public deployments so strangers cannot use your instance as a free upload proxy.
+
+## Deployment
+
+The repository is deploy ready. No build step is required because the interface ships precompiled in `public/`.
+
+### Render
+
+1. Push the project to GitHub.
+2. In Render choose **New → Blueprint** and select the repository. `render.yaml` configures everything, including a generated `ACCESS_TOKEN`.
+3. After the first deploy open the service **Environment** tab to read the token.
+
+Free instances sleep when idle and wake on the next request. `MAX_UPLOAD_MB` defaults to 50; raise it for larger videos if your plan has the memory (uploads are buffered).
+
+### Vercel
+
+1. Import the repository. Framework preset: **Other**. Leave the build command empty.
+2. Add environment variables (`ACCESS_TOKEN` is strongly recommended).
+3. Deploy. `public/` is served statically, every file in `api/` becomes a serverless function, and `api/page.js` renders the home page so the social preview URLs match your domain.
+
+```bash
+npm i -g vercel
+vercel --prod
+```
+
+Vercel caps request bodies at about 4.5 MB, so MediaHost lowers its limit to **4 MB** there and the interface compresses larger *images* in the browser automatically. **Videos and other large files need Render, Railway, Docker or a VPS.**
+
+### Railway
+
+Create a project from the repository. `railway.json` already holds the start command and health check. Add your variables in the **Variables** tab.
+
+### Docker
+
+```bash
+docker build -t mediahost .
+docker run -d --name mediahost -p 3000:3000 --env-file .env mediahost
+```
+
+### Any VPS
+
+```bash
+npm install --omit=dev
+PORT=8080 node server.js
+```
+
+Put it behind Nginx, Caddy or Traefik for HTTPS. Set `client_max_body_size` (Nginx) to at least `MAX_UPLOAD_MB`.
+
+## File type support
+
+MediaHost detects the real type of every file from its first bytes and falls back to the file name and the browser's declared type.
+
+| Kind | Examples | Link formats |
+|---|---|---|
+| **Image** | PNG, JPEG, GIF, WebP, AVIF, HEIC, BMP, TIFF, SVG, ICO | `![]()` · `<img>` · `[img]` |
+| **Video** | MP4, WebM, MOV, MKV, AVI, FLV, 3GP, OGV | `[name](url)` · `<video controls>` · `[video]` |
+| **Audio** | MP3, WAV, OGG, M4A, FLAC, AAC, Opus | `[name](url)` · `<audio controls>` · `[url]` |
+| **File** | PDF, ZIP, RAR, 7Z, DOCX, XLSX, TXT… | `[name](url)` · `<a href>` · `[url]` |
+
+Hosts differ in what they allow, so every host has an **accepts** level shown as a badge in the interface:
+
+| Level | Meaning | Hosts |
+|---|---|---|
+| **Any file** | Images, video, audio, documents, archives | Catbox, Gofile, Kappa, SXCU, Uploadcare, Litterbox, Pomf, temp.sh, Tmpfiles |
+| **Images + video** | Pictures, GIFs and video clips | Imgur |
+| **Images** | Pictures and GIFs only | BeeImg, FastPic, Imgbox, Pixhost, Freeimage, ImgBB |
+
+If you pick a host that cannot take a file, MediaHost refuses it up front (`415`) and suggests hosts that can. The levels follow each service's published behaviour and can change on their side; use **PicBed → host → Save & test upload** to confirm a host.
+
+Thumbnails apply to images only. For videos and files the thumbnail option is skipped without failing the upload.
+
 ## Supported hosts
 
 19 hosts work with **no API key, no account and no login**; 18 more work with **your own API key** (env var or browser key).
@@ -373,7 +421,7 @@ Retention "—" means the host publishes no expiry for guest uploads. Short-live
 
 ### FastPic options
 
-FastPic uploads accept an `options` object (see [Upload parameters](#upload-parameters)): thumbnail caption mode and text/size, resize of the original (150–800 px), rotation (0/90/180/270°), JPEG quality + optimization, and Poster (lifts the site's hotlink limit of 512 KB / 1.164 MP by scaling the image down). The response also carries the site's own links — `links.thumb` (the real FastPic thumbnail), `links.view` (view page) and `links.session` (session page) — and the Markdown/HTML/UBB formats use the real thumbnail when it exists. Resize and rotate were verified live (1000×800 → 500×400 resized, → 800×1000 rotated).
+FastPic uploads accept an `options` object (see [Upload parameters](#api-reference)): thumbnail caption mode and text/size, resize of the original (150–800 px), rotation (0/90/180/270°), JPEG quality + optimization, and Poster (lifts the site's hotlink limit of 512 KB / 1.164 MP by scaling the image down). The response also carries the site's own links — `links.thumb` (the real FastPic thumbnail), `links.view` (view page) and `links.session` (session page) — and the Markdown/HTML/UBB formats use the real thumbnail when it exists. Resize and rotate were verified live (1000×800 → 500×400 resized, → 800×1000 rotated).
 
 ### How the keyless hosts work
 
@@ -437,29 +485,6 @@ Regenerate the images from the current screenshots with:
 npm run images
 ```
 
-## Architecture
-
-```mermaid
-flowchart LR
-  subgraph Clients
-    B[Browser UI<br/>desktop sidebar · mobile floating bar]
-    C[curl / scripts / bots]
-  end
-  B -->|multipart + X-Host-Keys| API
-  C -->|multipart · raw · JSON| API
-  subgraph MediaHost
-    API[HTTP handler<br/>auth · rate limit · parsing] --> U[Upload service<br/>type detection · host rules]
-    U --> T[Thumbnail maker]
-    U --> P[37 provider adapters]
-  end
-  P --> H1[(Catbox)]
-  P --> H2[(Imgur)]
-  P --> H3[(ImgBB)]
-  P --> H4[(… 34 more)]
-```
-
-The same handler runs under `server.js` (Render, Railway, Docker, VPS) and under `api/*.js` (Vercel functions).
-
 ## Project structure
 
 ```text
@@ -486,7 +511,7 @@ mediahost/
 │   ├── build.mjs             Tailwind + esbuild, hashed and minified
 │   ├── fetch-logos.mjs       downloads host logos
 │   └── make-images.mjs       favicons, manifest, OG image
-├── test/                     79 automated tests
+├── test/                     77 automated tests
 ├── render.yaml  vercel.json  railway.json  Dockerfile  Procfile
 └── docs/screenshots/
 ```
@@ -556,6 +581,7 @@ Third-party hosts have their own terms of service and retention policies. You ar
 | v3.0.1 | 2026-11-30 | Use the user's favicon.png logo everywhere (header, favicon, PWA icons, OG) |
 | v3.0.2 | 2026-11-30 | Logo bigger everywhere, white background removed, heights fixed |
 | _unreleased_ | 2026-12-01 | Sileo toasts and gooey search tabs; reverse-engineering doc removed; README links fixed (`fa59893`, on `main`, no tag yet) |
+| _unreleased_ | 2026-12-05 | README restyled (Beeg-style header, Screenshots first, API reference up front); test count corrected to 77 (verified `npm test` 77/77); live demo note updated (pichost.onrender.com returns 404) |
 
 ## Roadmap
 
@@ -574,3 +600,15 @@ MediaHost stands on the shoulders of [PicList](https://github.com/Kuingsmile/Pic
 ## License
 
 [MIT](LICENSE)
+
+---
+
+<p align="center">
+  <strong>MediaHost</strong>
+  <br>
+  A self-hosted multi-provider image and file hosting gateway.
+  <br><br>
+  <a href="https://github.com/raihan-rifat07/Mediahost">GitHub Repository</a>
+  <br>
+  <sub>Built with Node.js · Vanilla JavaScript · Tailwind CSS</sub>
+</p>
