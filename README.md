@@ -36,7 +36,7 @@
   <img src="https://img.shields.io/badge/file%20types-images%20%C2%B7%20GIF%20%C2%B7%20video%20%C2%B7%20audio%20%C2%B7%20any-f97316?style=flat-square" alt="File types">
   <img src="https://img.shields.io/badge/tests-77%20passing-22c55e?style=flat-square" alt="Tests">
   <img src="https://img.shields.io/badge/deploy-Render%20%7C%20Vercel%20%7C%20Railway%20%7C%20Docker-0ea5e9?style=flat-square" alt="Deploy">
-  <img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-lightgrey?style=flat-square" alt="License">
 </p>
 
 <p align="center">
@@ -598,8 +598,8 @@ Small, focused pull requests are welcome. Keep the runtime dependency-free (only
 MediaHost stands on the shoulders of [PicList](https://github.com/Kuingsmile/PicList) by Kuingsmile and [imgup](https://github.com/DeadNews/imgup) by DeadNews, both MIT licensed. Icons by [Lucide](https://lucide.dev). Host names and logos belong to their respective owners. See [NOTICE.md](NOTICE.md).
 
 ## License
-
-[MIT](LICENSE)
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
 
 ---
 
