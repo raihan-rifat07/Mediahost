@@ -126,7 +126,7 @@ The Electron desktop shell and the Rust command line of the originals are intent
 | **Every way to upload** | Drag and drop, file picker, paste from clipboard, clipboard button, remote URLs. |
 | **Parallel queue** | Configurable concurrency, live progress, retry for failed files, automatic browser-side compression for oversized images. |
 | **Social preview** | Open Graph and Twitter card tags with a generated 1200×630 image, so shared links look great. Installable as a PWA. |
-| **Lightning fast** | 32 KiB of JavaScript and 10 KiB of CSS over the wire, Brotli, ETags, immutable caching, one request per page load. |
+| **Lightning fast** | 53 KiB of JavaScript and 10 KiB of CSS over the wire (Brotli), Brotli, ETags, immutable caching, one request per page load. |
 | **No keys for 19 hosts** | BeeImg, Catbox, FastPic, Gofile, Imgbox, Kappa, Pixhost, SXCU, Imgur, Freeimage, ImgBB, Uploadcare, Litterbox, Pomf, Pomf2, temp.sh, Tmpfiles, Uguu and x0.at work without an API key, account or login. Freeimage and ImgBB replay their website's guest upload flow (home page token + session cookie); Imgur uses its public web client id; Uploadcare uses its official public demo key. |
 | **18 keyed hosts** | Cloudinary, Pixeldrain, Gyazo, ImageKit, Tixte, FilePost, Imghippo, Imgchest, Lensdump, Postimages, ThumbSnap, ImageBan, ImgLink, Pixvid, Redacted, Upl.io, vgy.me and ZPic work with your own API key — set it as an env var on the server or save it in the browser on the Picbeds page. A host stays dormant until its key is set. |
 | **Access control** | Optional `ACCESS_TOKEN`, per-IP rate limiting, SSRF-protected URL uploads. |
@@ -300,6 +300,10 @@ Everything is configured through environment variables. A `.env` file in the pro
 | `UPLOAD_JOBS` | `4` | Parallel uploads per API request (1 to 16). |
 | `RATE_LIMIT_PER_MIN` | `120` | Requests per IP per minute. |
 | `CORS_ORIGIN` | `*` | Value of `Access-Control-Allow-Origin`. |
+| `HOST` | `0.0.0.0` | Bind address for `server.js`. |
+| `TRUST_PROXY` | auto on Render/Vercel/Railway/Fly | Set to `1` behind your own reverse proxy so the rate limiter uses `X-Forwarded-For`; make the proxy overwrite that header (`proxy_set_header X-Forwarded-For $remote_addr;`), otherwise clients can spoof it. |
+| `ALLOW_CLIENT_KEYS` | `true` | Set to `false` to ignore browser-supplied host keys (`X-Host-Keys`). |
+| `ALLOW_SERVER_KEYS` | `true` | Set to `false` to ignore host keys from server env vars. |
 
 The 19 keyless hosts need nothing. The 18 keyed hosts each need their key as an env var (see `.env.example` for the full list, e.g. `PIXELDRAIN_KEY`, `GYAZO_TOKEN`, `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` + `CLOUDINARY_CLOUD_NAME`) or saved in the browser on the Picbeds page, which sends only that host's keys in the `X-Host-Keys` header. A keyed host without its key answers `please set <ENV>` on upload.
 

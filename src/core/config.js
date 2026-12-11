@@ -46,15 +46,25 @@ function allowServerKeys() {
 }
 
 function defaultHost() {
-  return String(process.env.DEFAULT_HOST || 'catbox').toLowerCase()
+  const wanted = String(process.env.DEFAULT_HOST || 'catbox').trim().toLowerCase()
+  return PROVIDERS.some(provider => provider.id === wanted) ? wanted : 'catbox'
+}
+
+// X-Forwarded-For is only honoured behind a proxy that sets/overwrites it:
+// the known PaaS platforms, or TRUST_PROXY=1 for your own reverse proxy.
+// On a direct deployment the header is client-controlled and trusting it
+// would let anyone spoof their way around the per-IP rate limit.
+function trustProxy() {
+  if (String(process.env.TRUST_PROXY || '').toLowerCase() === 'true' || process.env.TRUST_PROXY === '1') return true
+  return platform() !== 'node'
 }
 
 function rateLimitPerMinute() {
-  return Math.floor(envNumber('RATE_LIMIT_PER_MIN', 120))
+  return Math.max(1, Math.floor(envNumber('RATE_LIMIT_PER_MIN', 120)))
 }
 
 function concurrency() {
-  return Math.min(16, Math.floor(envNumber('UPLOAD_JOBS', 4)))
+  return Math.max(1, Math.min(16, Math.floor(envNumber('UPLOAD_JOBS', 4))))
 }
 
 module.exports = {
@@ -68,4 +78,5 @@ module.exports = {
   defaultHost,
   rateLimitPerMinute,
   concurrency,
+  trustProxy,
 }

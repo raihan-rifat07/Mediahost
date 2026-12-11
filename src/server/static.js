@@ -91,6 +91,10 @@ function indexEntry(req) {
     etag: `"${crypto.createHash('sha1').update(body).digest('base64url').slice(0, 20)}"`,
     ...variants(body, '.html'),
   }
+  // Index variants are keyed by request origin; keep the cache bounded.
+  if (cache.size >= 128) {
+    for (const existing of cache.keys()) if (existing.startsWith('index:')) cache.delete(existing)
+  }
   cache.set(key, entry)
   return entry
 }

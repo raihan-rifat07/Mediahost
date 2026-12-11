@@ -101,7 +101,11 @@ test('image only hosts reject videos and documents with a clear 415', async () =
 test('any-file hosts accept documents, archives and audio', async () => {
   for (const id of PROVIDERS.filter(p => p.accepts === 'any' && p.auth === 'none').map(p => p.id)) {
     if (id === 'gofile') continue
-    const { impl } = recorder(() => new Response(JSON.stringify({ url: 'https://x.test/a.zip', link: 'https://x.test/a', ext: '.zip', file: 'uuid-1', filename: 'uuid-1', files: [{ url: 'https://x.test/a.zip' }], data: { url: 'https://x.test/a.zip' } }), { status: 200 }))
+    // Plain-text hosts answer with a bare URL; the rest answer JSON.
+    const plainText = ['catbox', 'litterbox', 'tempsh', 'x0at'].includes(id)
+    const { impl } = recorder(() => plainText
+      ? new Response('https://x.test/a.zip', { status: 200 })
+      : new Response(JSON.stringify({ url: 'https://x.test/a.zip', link: 'https://x.test/a', ext: '.zip', file: 'uuid-1', filename: 'uuid-1', files: [{ url: 'https://x.test/a.zip' }], data: { url: 'https://x.test/a.zip' } }), { status: 200 }))
     const out = await uploadFile({ hostId: id, name: 'bundle.zip', data: SAMPLES.zip, keys: {}, fetchImpl: impl })
     assert.equal(out.kind, 'file', id)
   }

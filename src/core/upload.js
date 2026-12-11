@@ -17,11 +17,20 @@ function checkAccepts(provider, file) {
   )
 }
 
+const isHttpUrl = value => typeof value === 'string' && /^https?:\/\/\S+$/.test(value.trim())
+
 async function sendFile({ provider, file, keys, fetchImpl, options }) {
   const out = await provider.upload({ file, keys, fetch: fetchImpl, options })
   const url = typeof out === 'string' ? out : out?.url
-  if (!url || typeof url !== 'string') throw new UpstreamError(`${provider.id} returned empty URL`)
-  const links = out && typeof out === 'object' && out.links && typeof out.links === 'object' ? out.links : null
+  // Some hosts answer errors as plain text with HTTP 200, and a malformed
+  // JSON reply can stringify to "undefined.png" — never report those as a
+  // successful upload URL.
+  if (!isHttpUrl(url)) throw new UpstreamError(`${provider.id} returned empty URL`)
+  let links = null
+  if (out && typeof out === 'object' && out.links && typeof out.links === 'object') {
+    links = Object.fromEntries(Object.entries(out.links).filter(([, value]) => isHttpUrl(value)))
+    if (!Object.keys(links).length) links = null
+  }
   return { url: url.trim(), links }
 }
 
@@ -29,6 +38,7 @@ async function uploadFile({ hostId, name, data, mime, keys, fetchImpl = fetch, t
   const provider = getProvider(hostId)
   if (!provider) throw new InputError(`unknown host "${hostId}"`, 400)
   if (!data || !data.length) throw new InputError('file is empty', 400)
+  name = typeof name === 'string' && name ? name : 'image'
   const file = { ...describe(data, name, mime), data, name }
   checkAccepts(provider, file)
   const { url, links } = await sendFile({ provider, file, keys, fetchImpl, options })
@@ -39,7 +49,8 @@ async function uploadFile({ hostId, name, data, mime, keys, fetchImpl = fetch, t
       const thumbFile = await makeThumbnail(data)
       thumbUrl = (await sendFile({ provider, file: { ...thumbFile, name: 'thumb.jpg' }, keys, fetchImpl, options })).url
     } catch (error) {
-      if (error instanceof UpstreamError) throw error
+      // The original is already uploaded; a thumbnail failure must not
+      // discard its URL and fail the whole upload.
       warning = `thumbnail skipped: ${error.message}`
     }
   }

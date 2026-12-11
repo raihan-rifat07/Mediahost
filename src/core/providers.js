@@ -76,7 +76,9 @@ async function chevereto(ctx, base, label) {
 async function gofile(ctx) {
   const servers = await readJson(await request(ctx.fetch, 'https://api.gofile.io/servers'), 'gofile servers')
   const server = servers?.data?.servers?.[0]
-  if (!server) throw new UpstreamError('gofile returned no servers')
+  if (!server || !/^[a-z0-9-]+$/i.test(String(server.name || ''))) {
+    throw new UpstreamError('gofile returned no servers')
+  }
   const fd = formData([['file', named2(ctx.file)]])
   const res = await post(ctx, `https://${server.name}.gofile.io/contents/uploadfile`, fd)
   const out = await readJson(res, 'gofile')
@@ -92,6 +94,14 @@ async function pixhost(ctx) {
   const out = await readJson(res, 'pixhost')
   const showUrl = out?.show_url
   if (!showUrl) return ''
+  // show_url comes from the upstream reply; only fetch it if it really
+  // points back at pixhost, never at an arbitrary/internal address.
+  try {
+    const parsed = new URL(showUrl)
+    if (parsed.protocol !== 'https:' || !(parsed.hostname === 'pixhost.to' || parsed.hostname.endsWith('.pixhost.to'))) return ''
+  } catch {
+    return ''
+  }
   try {
     const page = await readText(await request(ctx.fetch, showUrl), 'pixhost')
     const marker = showUrl.split('/show/')[1]
@@ -295,7 +305,7 @@ const PROVIDERS = [
     async upload(ctx) {
       const fd = formData([['file', named(ctx.file)]])
       const out = await readJson(await post(ctx, 'https://kappa.lol/api/upload', fd), 'kappa')
-      return `${out.link}${out.ext}`
+      return out?.link ? `${out.link}${out.ext || ''}` : ''
     },
   },
   {
@@ -319,7 +329,7 @@ const PROVIDERS = [
     async upload(ctx) {
       const fd = formData([['file', bare(ctx.file)]])
       const out = await readJson(await post(ctx, 'https://sxcu.net/api/files/create', fd), 'sxcu')
-      return `${out.url}.${ctx.file.ext}`
+      return out?.url ? `${out.url}.${ctx.file.ext}` : ''
     },
   },
   {
@@ -521,7 +531,7 @@ const PROVIDERS = [
       const res = await post(ctx, `https://api.cloudinary.com/v1_1/${cloud}/${resource}/upload`, fd, {
         authorization: basic(apiKey, secret),
       })
-      return (await readJson(res, 'cloudinary')).secure_url
+      return (await readJson(res, 'cloudinary'))?.secure_url
     },
   },
   {
@@ -535,7 +545,7 @@ const PROVIDERS = [
     async upload(ctx) {
       const fd = formData([['file', named(ctx.file)]])
       const res = await post(ctx, 'https://filepost.dev/v1/upload', fd, { 'x-api-key': key(ctx, 'FILEPOST_KEY') })
-      return (await readJson(res, 'filepost')).url
+      return (await readJson(res, 'filepost'))?.url
     },
   },
   {
@@ -551,7 +561,7 @@ const PROVIDERS = [
       const res = await post(ctx, 'https://upload.gyazo.com/api/upload', fd, {
         authorization: `Bearer ${key(ctx, 'GYAZO_TOKEN')}`,
       })
-      return (await readJson(res, 'gyazo')).url
+      return (await readJson(res, 'gyazo'))?.url
     },
   },
   {
@@ -587,7 +597,7 @@ const PROVIDERS = [
       const res = await post(ctx, 'https://upload.imagekit.io/api/v1/files/upload', fd, {
         authorization: basic(key(ctx, 'IMAGEKIT_PRIVATE_KEY'), ''),
       })
-      return (await readJson(res, 'imagekit')).url
+      return (await readJson(res, 'imagekit'))?.url
     },
   },
   {
@@ -635,7 +645,7 @@ const PROVIDERS = [
     async upload(ctx) {
       const fd = formData([['file', named(ctx.file)]])
       const res = await post(ctx, 'https://imglink.cc/api/v1/upload', fd, { 'x-api-key': key(ctx, 'IMGLINK_KEY') })
-      return (await readJson(res, 'imglink')).url
+      return (await readJson(res, 'imglink'))?.url
     },
   },
   {
@@ -797,7 +807,7 @@ const PROVIDERS = [
         ['userkey', key(ctx, 'VGY_KEY')],
         ['file[]', named2(ctx.file)],
       ])
-      return (await readJson(await post(ctx, 'https://vgy.me/upload', fd), 'vgy')).image
+      return (await readJson(await post(ctx, 'https://vgy.me/upload', fd), 'vgy'))?.image
     },
   },
   {

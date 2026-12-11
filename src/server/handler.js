@@ -29,8 +29,11 @@ function send(res, status, payload) {
 }
 
 function clientIp(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
-  return forwarded || req.socket?.remoteAddress || 'unknown'
+  if (config.trustProxy()) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+    if (forwarded) return forwarded
+  }
+  return req.socket?.remoteAddress || 'unknown'
 }
 
 function rateLimited(req) {
@@ -45,6 +48,8 @@ function rateLimited(req) {
   bucket.count += 1
   if (buckets.size > 5000) {
     for (const [key, value] of buckets) if (value.reset <= now) buckets.delete(key)
+    // Still oversized (many live IPs): evict oldest so the map stays bounded.
+    while (buckets.size > 5000) buckets.delete(buckets.keys().next().value)
   }
   return bucket.count > limit
 }
@@ -149,19 +154,33 @@ async function parseUpload(req, limit) {
     } catch {
       throw new InputError('invalid JSON body', 400)
     }
+    if (!json || typeof json !== 'object' || Array.isArray(json)) {
+      throw new InputError('JSON body must be an object', 400)
+    }
     for (const name of Object.keys(fields)) if (fields[name] == null && json[name] != null) fields[name] = String(json[name])
     if (json.options != null) options = parseOptions(json.options)
     if (typeof json.url === 'string') urls.push(json.url)
     if (Array.isArray(json.urls)) urls.push(...json.urls.map(String))
     const inline = Array.isArray(json.files) ? json.files : json.base64 ? [json] : []
     for (const entry of inline) {
+      if (!entry || typeof entry !== 'object') throw new InputError('files entries must be objects', 400)
       const raw = String(entry.base64 || '').replace(/^data:[^,]*,/, '')
-      files.push({ name: entry.name || 'image', mime: entry.mime || '', data: Buffer.from(raw, 'base64') })
+      const name = typeof entry.name === 'string' && entry.name ? entry.name : 'image'
+      const mime = typeof entry.mime === 'string' ? entry.mime : ''
+      files.push({ name, mime, data: Buffer.from(raw, 'base64') })
     }
   } else if (body.length) {
     const headerName = req.headers['x-file-name']
+    let decodedName = 'image'
+    if (headerName) {
+      try {
+        decodedName = decodeURIComponent(String(headerName))
+      } catch {
+        throw new InputError('invalid X-File-Name header', 400)
+      }
+    }
     files.push({
-      name: url.searchParams.get('name') || (headerName ? decodeURIComponent(String(headerName)) : 'image'),
+      name: url.searchParams.get('name') || decodedName,
       mime: type.split(';')[0],
       data: body,
     })
@@ -212,12 +231,15 @@ async function handleUpload(req, res) {
   for (const job of jobs) for (const hostId of hostIds) tasks.push({ job, hostId })
   if (tasks.length > 100) throw new InputError('too many uploads in one request (max 100)', 400)
 
+  const remoteCache = new Map()
   const results = await pool(tasks, config.concurrency(), async ({ job, hostId }) => {
     try {
       if (job.error) throw job.error
       let { data, mime } = job
       if (job.remote) {
-        const remote = await fetchRemote(job.remote, { maxBytes: limit })
+        // One download per URL, shared by every mirror host.
+        if (!remoteCache.has(job)) remoteCache.set(job, fetchRemote(job.remote, { maxBytes: limit }))
+        const remote = await remoteCache.get(job)
         data = remote.data
         mime = remote.mime
       }
@@ -254,10 +276,24 @@ function resolveHosts(rawHost) {
   return ids
 }
 
+const ROUTES = {
+  '/api/health': ['GET'],
+  '/api/config': ['GET'],
+  '/api/hosts': ['GET'],
+  '/api/upload': ['POST'],
+  '/api/upload-url': ['POST'],
+}
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost')
   const path = url.pathname.replace(/\/+$/, '') || '/'
-  const key = `${req.method} ${path}`
+  const method = req.method === 'HEAD' ? 'GET' : req.method
+  const key = `${method} ${path}`
+  const allowed = ROUTES[path]
+  if (allowed && !allowed.includes(method)) {
+    res.setHeader('allow', [...allowed, 'HEAD', 'OPTIONS'].join(', '))
+    throw new InputError('method not allowed', 405)
+  }
 
   if (key === 'GET /api/health') return send(res, 200, { ok: true, version: config.VERSION })
 

@@ -27,11 +27,23 @@ function clip(body) {
   return value.length > 128 ? `${value.slice(0, 128)}…` : value
 }
 
+const MAX_UPSTREAM_BODY = 5 * 1024 * 1024
+
 async function readText(res, provider) {
   let body
   try {
-    body = await res.text()
+    // Stream with a cap: an upstream returning an endless/huge body must not
+    // be buffered whole into memory.
+    const chunks = []
+    let total = 0
+    for await (const chunk of res.body) {
+      total += chunk.length
+      if (total > MAX_UPSTREAM_BODY) throw new UpstreamError(`${provider} response too large`)
+      chunks.push(Buffer.from(chunk))
+    }
+    body = Buffer.concat(chunks).toString('utf8')
   } catch (error) {
+    if (error instanceof UpstreamError) throw error
     throw new UpstreamError(`failed to read ${provider} response: ${error.message}`)
   }
   if (!res.ok) throw new UpstreamError(`${provider} returned ${res.status}: ${clip(body)}`)
@@ -98,11 +110,35 @@ function isPrivateAddress(address) {
     if (a >= 224) return true
     return false
   }
-  const lower = address.toLowerCase()
-  if (lower === '::1' || lower === '::') return true
-  if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe8')) return true
-  if (lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb')) return true
-  if (lower.startsWith('::ffff:')) return isPrivateAddress(lower.slice(7))
+  // Expand the IPv6 address to its 8 groups so embedded-IPv4 forms are
+  // caught in every spelling: ::ffff:127.0.0.1, ::ffff:7f00:1 (the form
+  // URL/DNS normalisation produces), 0:0:0:0:0:ffff:7f00:1, NAT64
+  // 64:ff9b::a9fe:a9fe, etc. A prefix string check misses the hex forms.
+  const lower = address.toLowerCase().split('%')[0]
+  const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(lower)
+  let tail = lower
+  if (dotted) {
+    const [a, b, c, d] = dotted[1].split('.').map(Number)
+    tail = `${lower.slice(0, dotted.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
+  }
+  const halves = tail.split('::')
+  if (halves.length > 2) return true
+  const head = halves[0] ? halves[0].split(':') : []
+  const rest = halves.length === 2 && halves[1] ? halves[1].split(':') : []
+  const groups = [...head, ...Array(Math.max(0, 8 - head.length - rest.length)).fill('0'), ...rest]
+  if (groups.length !== 8 || groups.some(group => !/^[0-9a-f]{1,4}$/.test(group))) return true
+  const g = groups.map(group => parseInt(group, 16))
+  const embeddedV4 = () => isPrivateAddress(`${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`)
+  if (g.every(group => group === 0)) return true // :: unspecified
+  if (g.slice(0, 7).every(group => group === 0) && g[7] === 1) return true // ::1 loopback
+  if (g.slice(0, 5).every(group => group === 0) && (g[5] === 0xffff || g[5] === 0)) return embeddedV4() // v4-mapped / compatible
+  if (g[0] === 0x64 && g[1] === 0xff9b) return embeddedV4() // NAT64 well-known / local-use prefix
+  if (g.slice(0, 4).every(group => group === 0) && g[4] === 0xffff && g[5] === 0) return embeddedV4() // SIIT ::ffff:0:x
+  if (g[0] === 0x2002) return isPrivateAddress(`${g[1] >> 8}.${g[1] & 255}.${g[2] >> 8}.${g[2] & 255}`) // 6to4 embedded v4
+  if ((g[0] & 0xfe00) === 0xfc00) return true // fc00::/7 unique local
+  if ((g[0] & 0xffc0) === 0xfe80) return true // fe80::/10 link local
+  if ((g[0] & 0xff00) === 0xff00) return true // ff00::/8 multicast
+  if (g[0] === 0x2001 && g[1] === 0xdb8) return true // documentation
   return false
 }
 
@@ -130,7 +166,8 @@ function fetchRemote(rawUrl, { maxBytes, redirects = 3 } = {}) {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
       return reject(new InputError('only http and https URLs are supported'))
     }
-    if (net.isIP(url.hostname) && isPrivateAddress(url.hostname)) {
+    const hostname = url.hostname.replace(/^\[|\]$/g, '')
+    if (net.isIP(hostname) && isPrivateAddress(hostname)) {
       return reject(new InputError('URL points to a private or reserved address'))
     }
     const client = url.protocol === 'https:' ? https : http
@@ -182,6 +219,11 @@ function fetchRemote(rawUrl, { maxBytes, redirects = 3 } = {}) {
     )
     req.on('timeout', () => req.destroy(new UpstreamError('remote server timed out', 504)))
     req.on('error', error => reject(error instanceof InputError || error instanceof UpstreamError ? error : new UpstreamError(`failed to download URL: ${error.message}`, 400)))
+    // Overall deadline on top of the socket inactivity timeout, so a
+    // slow-drip response cannot hold an upload lane indefinitely.
+    const deadline = setTimeout(() => req.destroy(new UpstreamError('remote server timed out', 504)), TIMEOUT_MS)
+    deadline.unref?.()
+    req.on('close', () => clearTimeout(deadline))
     req.end()
   })
 }

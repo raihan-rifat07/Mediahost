@@ -20,7 +20,11 @@ function renderIndex(req) {
     rendered.clear()
   }
   const origin = originOf(req)
-  if (!rendered.has(origin)) rendered.set(origin, cached.html.replaceAll('__ORIGIN__', origin))
+  if (!rendered.has(origin)) {
+    // Origin comes from request headers; keep the cache bounded.
+    if (rendered.size >= 64) rendered.clear()
+    rendered.set(origin, cached.html.replaceAll('__ORIGIN__', origin))
+  }
   return rendered.get(origin)
 }
 
