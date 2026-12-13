@@ -1,0 +1,806 @@
+/*
+ * FileUploadWeb dropzone, ported to Mediahost.
+ * Visual layer only: the cloud well, the queue rows and the status pill.
+ * All colours come from Mediahost's theme (--color-accent #007aff light /
+ * #0a84ff dark, --color-success, --color-danger); no new palette.
+ * Numeric variables set from JS:
+ *   --fuw-ok  0→1  the cloud's liquid turns from accent to success green
+ *   --total   0→1  overall progress (status pill fill)
+ *   --p       0→1  per-row progress (row wash)
+ */
+.fuw {
+  --fuw-ok: 0;
+  --total: 0;
+  --fuw-dash: rgba(60, 70, 110, 0.22);
+
+  position: relative;
+  width: 100%;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border-secondary);
+  background: var(--color-background-primary);
+  box-shadow: var(--shadow-sm);
+  font-family: inherit;
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.fuw-cloud {
+  --fuw-cloud-top: #ffffff;
+  --fuw-cloud-mid: color-mix(in srgb, var(--color-accent) 5%, #f3f5fb);
+  --fuw-cloud-bottom: color-mix(in srgb, var(--color-accent) 22%, #d3d9e8);
+  --fuw-liq: color-mix(in oklch, var(--color-success) calc(var(--fuw-ok, 0) * 100%), var(--color-accent));
+  --fuw-liq-top: color-mix(in srgb, #ffffff 30%, var(--fuw-liq));
+  --fuw-liq-bottom: color-mix(in srgb, #000000 22%, var(--fuw-liq));
+}
+
+/* --- the well ---------------------------------------------------------- */
+.fuw-well {
+  position: relative;
+  width: 100%;
+  height: 256px;
+  border-radius: 20px;
+  border: 1.5px dashed var(--fuw-dash);
+  overflow: hidden;
+  outline: none;
+  isolation: isolate;
+  cursor: pointer;
+  background:
+    radial-gradient(70% 55% at 50% 30%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(90% 60% at 50% 105%, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, transparent 70%),
+    linear-gradient(170deg, color-mix(in srgb, var(--color-accent) 6%, #fbfcff) 0%, color-mix(in srgb, var(--color-accent) 13%, #eef1f8) 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(20, 28, 70, 0.07),
+    inset 0 12px 24px -16px rgba(20, 28, 70, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+/* accent wash while files hover over the well */
+.fuw-well::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background:
+    radial-gradient(80% 70% at 50% 55%, color-mix(in srgb, var(--color-accent) 16%, transparent) 0%, transparent 75%),
+    color-mix(in srgb, var(--color-accent) 6%, transparent);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.fuw--drag .fuw-well {
+  border-color: var(--color-accent);
+}
+
+.fuw--drag .fuw-well::before {
+  opacity: 1;
+}
+
+.fuw-well:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-background-primary), 0 0 0 5px var(--color-accent);
+}
+
+.fuw-well__corner {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.fuw-well__corner--host {
+  left: 14px;
+  top: 14px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 4px 12px -4px rgba(20, 20, 50, 0.16);
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+}
+
+.fuw-well__corner--host svg {
+  color: var(--color-accent);
+}
+
+.fuw-well__corner--bl {
+  left: 14px;
+  bottom: 12px;
+}
+
+.fuw-well__corner--br {
+  right: 14px;
+  bottom: 12px;
+}
+
+.fuw-well__inner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 332px;
+  max-width: 100%;
+  height: 256px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.fuw-well__hint {
+  position: absolute;
+  inset-inline: 0;
+  top: 168px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: opacity 0.25s ease;
+}
+
+.fuw--has-files .fuw-well__hint {
+  opacity: 0;
+}
+
+.fuw-well__hint-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+
+.fuw--drag .fuw-well__hint-title {
+  color: var(--color-accent);
+}
+
+.fuw-well__hint-sub {
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  pointer-events: auto;
+}
+
+.fuw-well__browse {
+  color: var(--color-accent);
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  border-radius: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+}
+
+.fuw-well__browse:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+/* --- cloud -------------------------------------------------------------- */
+.fuw-cloud {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: 170px;
+  height: 112px;
+  margin-left: -85px;
+  z-index: 4;
+}
+
+.fuw-cloud__lift {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fuw--drag .fuw-cloud__lift {
+  transform: translateY(-6px) rotate(var(--lean, 0deg));
+}
+
+.fuw-cloud__svg [data-part='check'] {
+  opacity: 0;
+  transition: stroke-dashoffset 0.45s ease 0.1s, opacity 0.2s ease;
+}
+
+.fuw-cloud__svg [data-part='arrow'] {
+  transition: opacity 0.2s ease;
+}
+
+.fuw-cloud--done .fuw-cloud__svg [data-part='check'] {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+.fuw-cloud--done .fuw-cloud__svg [data-part='arrow'] {
+  opacity: 0;
+}
+
+.fuw-cloud__glyph-white {
+  filter: drop-shadow(0 1px 1.5px rgba(0, 10, 50, 0.28));
+}
+
+.fuw-cloud-shadow {
+  position: absolute;
+  left: 50%;
+  top: 132px;
+  width: 124px;
+  height: 16px;
+  margin-left: -62px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-accent) 30%, rgba(20, 26, 70, 0.3)), transparent);
+  filter: blur(5px);
+  transition: transform 0.4s ease, opacity 0.4s ease;
+}
+
+.fuw--drag .fuw-cloud-shadow {
+  transform: scaleX(0.85);
+  opacity: 0.7;
+}
+
+/* completion glow around the well */
+.fuw--done .fuw-well {
+  box-shadow:
+    inset 0 2px 5px rgba(20, 28, 70, 0.07),
+    inset 0 12px 24px -16px rgba(20, 28, 70, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.9),
+    0 0 60px 4px color-mix(in srgb, var(--color-success) 30%, transparent);
+}
+
+/* --- file tiles ----------------------------------------------------------- */
+.fuw-tile {
+  position: relative;
+  width: 64px;
+  height: 82px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f5f9 100%);
+  box-shadow:
+    0 0 0 1px rgba(16, 18, 40, 0.07),
+    0 1px 2px rgba(16, 18, 40, 0.08),
+    0 8px 16px -8px rgba(18, 22, 60, 0.3);
+}
+
+.fuw-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.08) 34%, rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+
+.fuw-tile--image {
+  padding: 3px;
+}
+
+.fuw-tile--image img,
+.fuw-tile--video img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.fuw-tile--video {
+  background: #101016;
+}
+
+.fuw-tile--video img {
+  border-radius: 0;
+}
+
+.fuw-tile__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8, 8, 20, 0) 40%, rgba(8, 8, 20, 0.55) 100%);
+}
+
+.fuw-tile__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 4px 10px -2px rgba(0, 0, 20, 0.4);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.fuw-tile__play svg {
+  margin-left: 1.5px;
+  fill: #fff;
+}
+
+.fuw-tile__fold {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(225deg, transparent 50%, #e4e6ee 50%, #f7f8fb 100%);
+  box-shadow: -1px 1px 2px rgba(16, 18, 40, 0.12);
+  border-bottom-left-radius: 4px;
+}
+
+.fuw-tile__ext {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 8.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  line-height: 15px;
+  color: #fff;
+}
+
+.fuw-tile__ext--glass {
+  background: rgba(16, 16, 24, 0.42);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.fuw-tile__lines {
+  position: absolute;
+  inset-inline: 9px;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fuw-tile__line {
+  height: 3px;
+  width: 40px;
+  border-radius: 999px;
+  background: #c9ccd6;
+}
+
+.fuw-tile__line--title {
+  height: 4px;
+  width: 30px;
+  background: #2b2d3a;
+  opacity: 0.85;
+}
+
+.fuw-tile__line--short {
+  width: 38px;
+  background: #dcdee6;
+}
+
+.fuw-tile__bars {
+  margin-top: 2px;
+  display: flex;
+  height: 16px;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.fuw-tile__bars span {
+  width: 5px;
+  border-radius: 1.5px;
+}
+
+.fuw-mini-tile {
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 41px;
+}
+
+.fuw-mini-tile__inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
+
+/* --- queue rows ----------------------------------------------------------- */
+.fuw-rows {
+  position: relative;
+  margin-top: 14px;
+  max-height: 184px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.fuw-rows::-webkit-scrollbar {
+  display: none;
+}
+
+.fuw-row {
+  --p: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  flex-shrink: 0;
+  padding-inline: 12px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--color-background-tertiary);
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 34, 0.05);
+  margin-bottom: 8px;
+  animation: fuw-row-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fuw-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* the row fills with a soft wash of the accent as its file goes up */
+.fuw-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 5%, transparent), color-mix(in srgb, var(--color-accent) 13%, transparent));
+  pointer-events: none;
+}
+
+.fuw-row[data-view='done']::before {
+  transform: scaleX(0);
+}
+
+.fuw-row[data-view='failed'] {
+  background: color-mix(in srgb, var(--color-danger) 7%, var(--color-background-tertiary));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-danger) 30%, transparent);
+}
+
+.fuw-row__tile {
+  position: relative;
+}
+
+.fuw-row__main {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+
+.fuw-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.fuw-row__meta {
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuw-row__err {
+  color: var(--color-danger);
+}
+
+.fuw-row__side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 64px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.fuw-row__pct {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuw-row__done {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, #6ee7a0, var(--color-success) 60%, #15a34a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 10px -3px rgba(34, 197, 94, 0.7);
+}
+
+.fuw-row__retry {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #fff;
+  background: linear-gradient(180deg, #ff6b6b, var(--color-danger));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(239, 68, 68, 0.7);
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+}
+
+.fuw-row__x {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  color: var(--color-text-tertiary);
+  background: none;
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+}
+
+.fuw-row__x:hover {
+  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+
+.fuw-row__retry:focus-visible,
+.fuw-row__x:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-background-primary), 0 0 0 4px var(--color-accent);
+}
+
+/* --- empty queue ----------------------------------------------------------- */
+.fuw-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 120px;
+  padding: 18px 0 6px;
+  text-align: center;
+}
+
+.fuw-empty__tiles {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 46px;
+  margin-bottom: 12px;
+  opacity: 0.9;
+}
+
+.fuw-empty__title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.fuw-empty__sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+/* --- status pill ------------------------------------------------------------ */
+.fuw-pill-slot {
+  margin-top: 16px;
+}
+
+.fuw-pill {
+  --total: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 54px;
+  border: none;
+  border-radius: 999px;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  outline: none;
+  cursor: pointer;
+  background: var(--color-background-tertiary);
+  box-shadow: inset 0 1.5px 3px rgba(16, 18, 40, 0.08);
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.fuw-pill:disabled {
+  cursor: default;
+}
+
+.fuw-pill[data-mode='idle'] {
+  background: var(--color-accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 26px -12px rgba(14, 14, 19, 0.5);
+}
+
+.fuw-pill[data-mode='attention'] {
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-background-tertiary));
+}
+
+.fuw-pill[data-mode='done'] {
+  background: var(--color-success);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), 0 16px 30px -12px color-mix(in srgb, var(--color-accent) 75%, transparent);
+}
+
+.fuw-pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(0, 0, 0, 0.06) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.fuw-pill:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-background-primary), 0 0 0 5px var(--color-accent);
+}
+
+.fuw-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.fuw-pill__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--total) * 100%);
+  overflow: hidden;
+  background: linear-gradient(180deg, color-mix(in srgb, #ffffff 14%, var(--color-accent)), var(--color-accent));
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.35);
+}
+
+.fuw-pill[data-mode='attention'] .fuw-pill__fill {
+  background: linear-gradient(180deg, #ff7676, var(--color-danger));
+}
+
+.fuw-pill__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 54px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+.fuw-pill__label .fuw-pill__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fuw-pill[data-mode='idle'] .fuw-pill__label,
+.fuw-pill[data-mode='done'] .fuw-pill__label,
+.fuw-pill[data-mode='processing'] .fuw-pill__label {
+  justify-content: center;
+}
+
+.fuw-pill__pct {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.fuw-pill__retry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fuw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --- dark theme -------------------------------------------------------------- */
+:is(.dark, [data-theme='dark']) .fuw {
+  --fuw-dash: rgba(255, 255, 255, 0.2);
+}
+
+:is(.dark, [data-theme='dark']) .fuw-well {
+  background:
+    radial-gradient(70% 55% at 50% 30%, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(90% 60% at 50% 105%, color-mix(in srgb, var(--color-accent) 22%, transparent) 0%, transparent 70%),
+    linear-gradient(170deg, #202026 0%, color-mix(in srgb, var(--color-accent) 10%, #141418) 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.45),
+    inset 0 12px 24px -16px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+:is(.dark, [data-theme='dark']) .fuw-well__corner--host {
+  background: rgba(30, 30, 36, 0.66);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 12px -4px rgba(0, 0, 0, 0.55);
+}
+
+:is(.dark, [data-theme='dark']) .fuw-row {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+:is(.dark, [data-theme='dark']) .fuw-pill {
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.3);
+}
+
+:is(.dark, [data-theme='dark']) .fuw-pill[data-mode='idle'] {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 26px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* --- small screens ------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .fuw {
+    padding: 14px;
+  }
+
+  .fuw-well {
+    height: 232px;
+  }
+
+  .fuw-well__inner {
+    height: 232px;
+    transform: translateX(-50%) scale(0.88);
+    transform-origin: top center;
+  }
+
+  .fuw-well__corner--bl,
+  .fuw-well__corner--br {
+    font-size: 11px;
+  }
+
+  .fuw-pill {
+    height: 50px;
+    font-size: 15px;
+  }
+
+  .fuw-pill__label {
+    height: 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuw *,
+  .fuw *::before,
+  .fuw *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -9,6 +9,7 @@ import { STYLES, formatLink } from '../format.js'
 import { getHostsSync, getConfigSync, hostReady, uploadFile, uploadUrl } from '../api.js'
 import { canCompress, compressToFit } from '../compress.js'
 import { kindOf, kindFromName, accepts, KIND_ICON, ACCEPTS_LABEL } from '../kind.js'
+import { mountDropzone } from '../ui/file-upload/dropzone.js'
 
 const MAX_FAVORITES = 8
 const tasks = []
@@ -20,6 +21,18 @@ let batchBytesDone = 0
 let batchLinks = []
 let pageRoot = null
 let frame = 0
+let dropzone = null
+
+/** Live state for the FileUploadWeb dropzone: tasks, real overall fraction, phase. */
+function dropzoneState() {
+  if (!tasks.length) return { tasks: [], overall: 0, phase: 'idle' }
+  const active = tasks.some(t => t.status === 'queued' || t.status === 'uploading')
+  const failed = tasks.filter(t => t.status === 'error').length
+  const phase = active ? 'uploading' : failed > 0 ? 'attention' : tasks.every(t => t.status === 'done') ? 'done' : 'idle'
+  const live = tasks.filter(t => t.status === 'uploading').reduce((sum, t) => sum + (t.loaded || 0), 0)
+  const overall = phase === 'done' || !batchBytesTotal ? (phase === 'done' ? 1 : 0) : Math.min(1, (batchBytesDone + live) / batchBytesTotal)
+  return { tasks: [...tasks], overall, phase }
+}
 
 function hostById(id) {
   return getHostsSync()?.find(h => h.id === id)
@@ -57,9 +70,9 @@ function schedule() {
   frame = requestAnimationFrame(() => {
     frame = 0
     if (!pageRoot) return
-    renderProgress()
     renderResults()
     emitProgress()
+    if (dropzone) dropzone.update(dropzoneState())
   })
 }
 
@@ -97,44 +110,8 @@ function headerHtml() {
 }
 
 function uploadCard() {
-  return `<div class="flex min-h-[230px] w-full flex-1 flex-wrap items-center justify-center gap-4 rounded-2xl border border-border-secondary px-6 py-4 shadow-sm max-md:flex-col max-md:items-stretch max-md:p-4">
-    <div id="upload-area" tabindex="0" role="button" aria-label="Upload files" class="group/upload relative flex h-full w-full cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-border bg-bg-secondary px-1 py-12 duration-medium ease-standard focus-visible:focus-ring focus-visible:outline-offset-4 max-md:px-4 max-md:py-8 max-xs:px-2 max-xs:py-6 [&:hover]:border-accent [&:hover]:bg-[linear-gradient(135deg,var(--color-surface-elevated)_0%,color-mix(in_srgb,var(--color-accent),transparent_95%)_100%)] [&:hover]:shadow-lg [&:hover]:translate-y-[-2px] data-[drag=true]:border-accent data-[drag=true]:bg-[linear-gradient(135deg,var(--color-surface-elevated)_0%,color-mix(in_srgb,var(--color-accent),transparent_95%)_100%)] data-[drag=true]:shadow-lg data-[drag=true]:translate-y-[-2px]">
-      <div class="flex flex-col items-center justify-center gap-6 text-center">
-        <div class="flex h-[80px] w-[80px] items-center justify-center rounded-full bg-accent text-white duration-medium ease-standard group-hover/upload:animate-[float_1.5s_ease-in-out_infinite] max-md:h-[60px] max-md:w-[60px]">${icon('uploadCloud', 48)}</div>
-        <div class="flex flex-col gap-2">
-          <h3 id="upload-title" class="m-0 text-xl font-semibold tracking-tight text-main max-xs:text-lg">Drag file to here, or click to upload</h3>
-          <p class="m-0 text-sm text-secondary">${esc(ACCEPTS_LABEL[currentHost()?.accepts] || ACCEPTS_LABEL.any)} accepted by ${esc(currentHost()?.name || "this host")}</p>
-          <div class="mt-2 flex flex-wrap items-center justify-center gap-1.5">${[['image', 'Images'], ['image', 'GIF'], ['video', 'Video'], ['audio', 'Audio'], ['file', 'Any file']].map(([k, t]) => `<span class="inline-flex items-center gap-1 rounded-full bg-bg-tertiary px-2.5 py-1 text-[11px] font-semibold text-secondary">${icon(KIND_ICON[k], 12)}${t}</span>`).join('')}</div>
-        </div>
-      </div>
-      <input id="file-input" type="file" multiple class="hidden" />
-    </div>
-  </div>`
-}
-
-function progressHtml() {
-  const active = tasks.some(t => t.status === 'queued' || t.status === 'uploading')
-  const finishedRecently = batchTotal > 0 && !active
-  if (!batchTotal || (finishedRecently && batchFailed === 0 && batchDone === batchTotal && Date.now() - (tasks.at(-1)?.finishedAt || 0) > 4000)) return ''
-  const pct = batchBytesTotal ? Math.min(100, ((batchBytesDone + tasks.filter(t => t.status === 'uploading').reduce((s, t) => s + (t.loaded || 0), 0)) / batchBytesTotal) * 100) : 0
-  const showError = !active && batchFailed > 0
-  const label = active ? (pct >= 99 ? 'Finalizing' : 'Uploading') : batchFailed ? 'Upload Failed' : 'Completed'
-  const shown = active ? pct : batchFailed && batchDone === 0 ? 100 : 100
-  return `<div class="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-secondary p-0 shadow-md">
-    <div class="flex w-full flex-col gap-2 rounded-lg border border-border bg-surface p-3">
-      <div class="flex w-full items-center justify-between gap-3 text-sm">
-        <span class="font-medium text-main">${label}</span>
-        <span class="font-semibold text-secondary tabular-nums">${Math.round(shown)}%</span>
-      </div>
-      <div class="h-2 w-full overflow-hidden rounded-lg bg-bg-secondary" role="progressbar" aria-label="${label}" aria-valuenow="${Math.round(shown)}" aria-valuemin="0" aria-valuemax="100">
-        <div class="h-full rounded-lg transition-[width] duration-300 ease-standard motion-reduce:transition-none ${showError ? 'bg-danger' : 'bg-[linear-gradient(90deg,var(--color-accent)_0%,var(--color-primary)_50%)]'}" style="width:${shown}%"></div>
-      </div>
-      <div class="flex flex-wrap justify-between gap-2 text-xs text-secondary tabular-nums">
-        <span>${batchDone + batchFailed} / ${batchTotal} files</span>
-        <span>${formatSize(Math.min(batchBytesTotal, batchBytesDone + tasks.filter(t => t.status === 'uploading').reduce((s, t) => s + (t.loaded || 0), 0)))} / ${formatSize(batchBytesTotal)}</span>
-      </div>
-    </div>
-  </div>`
+  // Mount point for the FileUploadWeb dropzone (cloud well + queue + pill).
+  return `<div id="dropzone-slot" class="flex w-full flex-1"></div>`
 }
 
 function quickActions() {
@@ -204,28 +181,40 @@ function resultRow(task) {
 }
 
 function resultsHtml() {
-  if (!tasks.length) return ''
+  // Only finished uploads live here (links + copy). Queued, uploading and
+  // failed files are shown in the dropzone queue above, with Retry there.
   const done = tasks.filter(t => t.status === 'done')
+  if (!done.length) return ''
   return `<div class="flex w-full flex-col gap-3 rounded-2xl border border-border-secondary px-6 py-4 shadow-sm max-md:p-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2 text-sm font-semibold text-main">${icon('images', 18, 'text-accent')}Results<span class="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent tabular-nums">${tasks.length}</span></div>
+      <div class="flex items-center gap-2 text-sm font-semibold text-main">${icon('images', 18, 'text-accent')}Results<span class="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent tabular-nums">${done.length}</span></div>
       <div class="flex gap-2">
         ${button({ text: 'Copy all', iconName: 'copy', type: 'secondary', cls: 'px-3! py-1.5!', disabled: !done.length, attrs: 'id="copy-all"' })}
         ${button({ text: 'Clear finished', iconName: 'trash', type: 'secondary', cls: 'px-3! py-1.5!', attrs: 'id="clear-done"' })}
       </div>
     </div>
-    <div class="flex flex-col gap-2">${[...tasks].reverse().map(resultRow).join('')}</div>
+    <div class="flex flex-col gap-2">${[...done].reverse().map(resultRow).join('')}</div>
   </div>`
-}
-
-function renderProgress() {
-  const slot = $('#progress-slot', pageRoot)
-  if (slot) slot.innerHTML = progressHtml()
 }
 
 function renderResults() {
   const slot = $('#results-slot', pageRoot)
   if (slot) slot.innerHTML = resultsHtml()
+}
+
+function mountDropzoneIntoPage() {
+  const slotEl = $('#dropzone-slot', pageRoot)
+  if (!slotEl) return
+  if (dropzone) dropzone.destroy()
+  dropzone = mountDropzone(slotEl, {
+    onFiles: files => addFiles(files),
+    labels: () => ({
+      hostName: currentHost()?.name || 'PicBed',
+      acceptsLabel: `${ACCEPTS_LABEL[currentHost()?.accepts] || ACCEPTS_LABEL.any} accepted by ${currentHost()?.name || 'this host'}`,
+      limitLabel: formatSize(getConfigSync()?.maxUploadBytes || 0),
+    }),
+  })
+  dropzone.update(dropzoneState())
 }
 
 function renderAll() {
@@ -234,7 +223,6 @@ function renderAll() {
     <div class="relative z-1 no-scrollbar flex h-full w-full flex-col items-center justify-start gap-6 overflow-auto rounded-xl border-none p-6 shadow-sm max-md:gap-4 max-md:p-4">
       ${headerHtml()}
       ${uploadCard()}
-      <div id="progress-slot" class="contents">${progressHtml()}</div>
       ${quickActions()}
       ${optionsCard()}
       <div id="results-slot" class="contents">${resultsHtml()}</div>
@@ -499,40 +487,15 @@ export function mount(root) {
   let pressTimer
   let pressed = false
 
-  cleanups.push(
-    delegate(root, 'click', '#upload-area', (event, el) => {
-      if (event.target.closest('input')) return
-      $('#file-input', root).click()
-    }),
-  )
-  listen(root, 'keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.id === 'upload-area') {
-      event.preventDefault()
-      $('#file-input', root).click()
-    }
-  })
-  listen(root, 'change', event => {
-    if (event.target.id === 'file-input') {
-      addFiles(event.target.files)
-      event.target.value = ''
-    }
-  })
-  const setDrag = on => {
-    const area = $('#upload-area', root)
-    if (!area) return
-    area.dataset.drag = on ? 'true' : 'false'
-    $('#upload-title', root).textContent = on ? 'Release mouse to upload' : 'Drag file to here, or click to upload'
-  }
+  mountDropzoneIntoPage()
+
+  // Page-wide drop (outside the well): files, or a dragged URL as text.
+  // Drops on the well itself are handled — and stopped — by the dropzone.
   listen(root, 'dragover', event => {
     event.preventDefault()
-    setDrag(true)
-  })
-  listen(root, 'dragleave', event => {
-    if (!event.relatedTarget || !root.contains(event.relatedTarget)) setDrag(false)
   })
   listen(root, 'drop', event => {
     event.preventDefault()
-    setDrag(false)
     const dt = event.dataTransfer
     if (dt?.files?.length) return addFiles(dt.files)
     const text = dt?.getData('text/uri-list') || dt?.getData('text/plain') || ''
@@ -540,6 +503,23 @@ export function mount(root) {
     if (url) addUrls([url])
     else toast.error('Please drag a valid picture file or URL here')
   })
+  // The dropzone pill's Retry action: requeue every failed file.
+  listen(root, 'fuw:retry-all', () => {
+    const failed = tasks.filter(t => t.status === 'error')
+    if (!failed.length) return
+    newBatchIfIdle()
+    for (const task of failed) {
+      task.status = 'queued'
+      task.error = ''
+      task.progress = 0
+      batchTotal += 1
+      batchFailed = Math.max(0, batchFailed - 1)
+      batchBytesTotal += task.size
+    }
+    schedule()
+    pump()
+  })
+
   const onPaste = event => {
     const files = [...(event.clipboardData?.files || [])]
     if (files.length && !['INPUT', 'TEXTAREA'].includes(event.target.tagName)) {
@@ -618,6 +598,16 @@ export function mount(root) {
       if (idx !== -1) tasks.splice(idx, 1)
       schedule()
     }),
+    delegate(root, 'click', '[data-remove-queue]', (_, el) => {
+      const idx = tasks.findIndex(t => t.id === el.dataset.removeQueue)
+      const task = tasks[idx]
+      if (!task || task.status !== 'queued') return
+      tasks.splice(idx, 1)
+      batchTotal = Math.max(0, batchTotal - 1)
+      batchBytesTotal = Math.max(0, batchBytesTotal - task.size)
+      if (task.preview?.startsWith('blob:')) URL.revokeObjectURL(task.preview)
+      schedule()
+    }),
     delegate(root, 'click', '#clear-done', () => {
       for (let i = tasks.length - 1; i >= 0; i -= 1) {
         if (tasks[i].status === 'done' || tasks[i].status === 'error') tasks.splice(i, 1)
@@ -662,6 +652,7 @@ export function mount(root) {
     if (pageRoot) {
       const scroll = root.firstElementChild?.firstElementChild?.scrollTop || 0
       renderAll()
+      mountDropzoneIntoPage()
       const inner = root.firstElementChild?.firstElementChild
       if (inner) inner.scrollTop = scroll
     }
@@ -674,6 +665,8 @@ export function mount(root) {
     document.removeEventListener('paste', onPaste)
     clearTimeout(pressTimer)
     for (const fn of cleanups) fn()
+    if (dropzone) dropzone.destroy()
+    dropzone = null
     pageRoot = null
   }
 }

@@ -2,6 +2,7 @@
 @import "./theme.css";
 @import "./utilities.css";
 @import "./layout.css";
+@import "./file-upload.css";
 
 @layer components {
   /* Sileo toasts (vendor): keep the viewport above the app chrome. */
