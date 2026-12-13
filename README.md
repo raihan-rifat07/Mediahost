@@ -62,7 +62,7 @@
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/gallery-grid.png" alt="Gallery grid with video, GIF and file tiles" /><br /><sub><b>Gallery</b> – images, GIFs, video and file tiles</sub></td>
-    <td width="50%"><img src="docs/screenshots/gallery-preview.png" alt="Video preview" /><br /><sub><b>Preview</b> – built-in video player and ready-to-copy links</sub></td>
+    <td width="50%"><img src="docs/screenshots/gallery-preview.png" alt="Preview" /><br /><sub><b>Preview</b> – full-size preview with Markdown, HTML, URL and UBB links ready to copy</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/gallery-filters.png" alt="File type filters" /><br /><sub><b>Filters</b> – by host, file type and date</sub></td>
@@ -85,9 +85,20 @@
 ### Mobile – floating action bar
 
 <p align="center"><img src="docs/screenshots/mobile-light.png" alt="Mobile layout with floating navigation bar" width="100%" /></p>
-<p align="center"><img src="docs/screenshots/mobile-more.png" alt="More mobile screens including dark mode" width="100%" /></p>
+<p align="center"><img src="docs/screenshots/mobile-more.png" alt="Mobile gallery in dark mode" width="100%" /></p>
 
-> Host logos are fetched from each site at runtime, so they appear as soon as the page can reach the internet. The screenshots above were captured offline and therefore show the lettered fallbacks.
+### Upload UI & background effects
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/upload-1440.png" alt="Upload page with cloud dropzone" /><br /><sub><b>Upload</b> – cloud dropzone with drag &amp; drop, live per-file progress and a results list</sub></td>
+    <td width="50%"><img src="docs/screenshots/effects-sakura-1440.png" alt="Sakura petals falling over the upload page" /><br /><sub><b>Background effects</b> – falling sakura petals over the whole app (Settings → Background effects)</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/screenshots/effects-1440.png" alt="Background effects settings" width="100%" /><br /><sub><b>Effects settings</b> – Off, sakura petals or snowfall, with a density slider (20–100)</sub></p>
+
+> Host logos are fetched from each site at runtime, so they appear as soon as the page can reach the internet. The screenshots above were captured offline and therefore show the lettered fallbacks. Remote thumbnails and previews need the browser to reach the host: in this capture environment the image bytes could not load, so gallery tiles show their placeholder icon and the preview shows its link fields instead of the image.
 
 ## Overview
 
@@ -123,10 +134,12 @@ The Electron desktop shell and the Rust command line of the originals are intent
 | **Gallery** | Grid or table, video and audio previews, file tiles, search by name or URL, filters for host, file type and date, multi-select, batch copy, batch URL rewrite, lightbox with a real video player. |
 | **Smart link formats** | URL, Markdown, HTML, UBB and custom templates. Videos become `<video>` tags, audio becomes `<audio>`, files become links. |
 | **Captioned thumbnails** | 300 px JPEG with a `WxH (FORMAT) [size]` caption for images, uploaded next to the original. |
+| **Modern upload UI** | Cloud dropzone with drag & drop, file picker, paste from clipboard and remote URLs; a live file queue with real per-file progress, retry for failed files, and a results list with copyable links in URL, Markdown, HTML, UBB or custom format. |
+| **Background effects** | Optional falling sakura petals or snowfall over the whole app, set in **Settings → Background effects**: Off, petals or snow, plus a density slider (20–100). One effect at a time, off by default, saved on this device, and skipped when the system asks for reduced motion. |
 | **Every way to upload** | Drag and drop, file picker, paste from clipboard, clipboard button, remote URLs. |
 | **Parallel queue** | Configurable concurrency, live progress, retry for failed files, automatic browser-side compression for oversized images. |
 | **Social preview** | Open Graph and Twitter card tags with a generated 1200×630 image, so shared links look great. Installable as a PWA. |
-| **Lightning fast** | 53 KiB of JavaScript and 10 KiB of CSS over the wire (Brotli), Brotli, ETags, immutable caching, one request per page load. |
+| **Lightning fast** | 225.6 KiB of JavaScript and 91.3 KiB of CSS minified (62.4 KiB / 13.8 KiB over the wire with Brotli), ETags, immutable caching, one request per page load. |
 | **No keys for 19 hosts** | BeeImg, Catbox, FastPic, Gofile, Imgbox, Kappa, Pixhost, SXCU, Imgur, Freeimage, ImgBB, Uploadcare, Litterbox, Pomf, Pomf2, temp.sh, Tmpfiles, Uguu and x0.at work without an API key, account or login. Freeimage and ImgBB replay their website's guest upload flow (home page token + session cookie); Imgur uses its public web client id; Uploadcare uses its official public demo key. |
 | **18 keyed hosts** | Cloudinary, Pixeldrain, Gyazo, ImageKit, Tixte, FilePost, Imghippo, Imgchest, Lensdump, Postimages, ThumbSnap, ImageBan, ImgLink, Pixvid, Redacted, Upl.io, vgy.me and ZPic work with your own API key — set it as an env var on the server or save it in the browser on the Picbeds page. A host stays dormant until its key is set. |
 | **Access control** | Optional `ACCESS_TOKEN`, per-IP rate limiting, SSRF-protected URL uploads. |
@@ -138,9 +151,11 @@ The Electron desktop shell and the Rust command line of the originals are intent
 ```mermaid
 flowchart LR
   subgraph Clients
-    B[Browser UI<br/>desktop sidebar · mobile floating bar]
+    B[Browser UI<br/>upload · gallery · picbeds · settings<br/>desktop sidebar · mobile floating bar]
+    G[Browser-local gallery<br/>IndexedDB + localStorage]
     C[curl / scripts / bots]
   end
+  B --- G
   B -->|multipart + X-Host-Keys| API
   C -->|multipart · raw · JSON| API
   subgraph MediaHost
@@ -471,8 +486,8 @@ If any of these gains a public guest flow later, it can be added back the same w
 
 | | |
 |---|---|
-| JavaScript | 130.8 KiB minified, **31.7 KiB** Brotli, one bundled file |
-| CSS | 63.2 KiB minified, **9.8 KiB** Brotli |
+| JavaScript | 225.6 KiB minified, **62.4 KiB** Brotli, one bundled file |
+| CSS | 91.3 KiB minified, **13.8 KiB** Brotli |
 | Requests for a cold load | HTML, one CSS, one JS, icons |
 | Caching | Content-hashed assets are `immutable` for a year, HTML is `no-cache` with ETags, logos are cached a week |
 | Compression | Brotli and gzip variants are created once and served from memory |
@@ -506,7 +521,7 @@ mediahost/
 │   │   └── config.js         environment configuration
 │   ├── server/               request handler, static server, page renderer, .env loader
 │   └── web/                  interface sources
-│       ├── js/               ES modules (pages, UI kit, API client)
+│       ├── js/               ES modules (pages, UI kit, API client, background effects)
 │       ├── layout.css        desktop sidebar and mobile floating bar styles
 │       ├── theme.css         PicList design tokens
 │       └── index.template.html
@@ -586,6 +601,7 @@ Third-party hosts have their own terms of service and retention policies. You ar
 | v3.0.2 | 2026-11-30 | Logo bigger everywhere, white background removed, heights fixed |
 | _unreleased_ | 2026-12-01 | Sileo toasts and gooey search tabs; reverse-engineering doc removed; README links fixed (`fa59893`, on `main`, no tag yet) |
 | _unreleased_ | 2026-12-05 | README restyled (Beeg-style header, Screenshots first, API reference up front); test count corrected to 77 (verified `npm test` 77/77); live demo note updated (pichost.onrender.com returns 404) |
+| _unreleased_ | 2026-12-13 | New upload UI (cloud dropzone, real per-file progress, results list) and background effects (Settings → Background effects: Off / petals / snow + density 20–100); all screenshots retaken from the current build 2026-12-13; bundle sizes corrected (JS 225.6 KiB min / 62.4 KiB Brotli, CSS 91.3 KiB min / 13.8 KiB Brotli) |
 
 ## Roadmap
 
@@ -596,10 +612,6 @@ Third-party hosts have their own terms of service and retention policies. You ar
 ## Contributing
 
 Small, focused pull requests are welcome. Keep the runtime dependency-free (only `sharp` is optional, for thumbnails), keep the precompiled `public/` assets in sync when you change `src/web/` (`npm run build`), and run `npm test` before opening a PR. Do not add a database — the gallery stays in the browser by design.
-
-## Credits
-
-MediaHost stands on the shoulders of [PicList](https://github.com/Kuingsmile/PicList) by Kuingsmile and [imgup](https://github.com/DeadNews/imgup) by DeadNews, both MIT licensed. Icons by [Lucide](https://lucide.dev). Host names and logos belong to their respective owners. See [NOTICE.md](NOTICE.md).
 
 ## License
 Copyright (C) 2026 Raihan A. (raihan-rifat07).
