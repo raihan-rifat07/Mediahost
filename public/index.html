@@ -39,10 +39,10 @@
 
   <style>html,body{margin:0;height:100%;background:#fff}html.dark,html.dark body{background:#000}</style>
 
-  <link rel="stylesheet" href="/assets/app.cf9c098e49.css">
+  <link rel="stylesheet" href="/assets/app.f894d7e057.css">
   <link rel="stylesheet" href="/vendor/sileo-toast.css">
   <link rel="stylesheet" href="/vendor/gooey-search-tabs.css">
-  <link rel="modulepreload" href="/assets/app.3ea261aefd.js">
+  <link rel="modulepreload" href="/assets/app.b30fb20adb.js">
 
   <script src="/vendor/sileo-toast.js"></script>
   <script src="/vendor/gooey-search-tabs.js"></script>
@@ -52,11 +52,15 @@
       try {
         var raw = JSON.parse(localStorage.getItem('pichost.settings') || '{}')
         var theme = raw.theme || 'system'
-        var dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var legacy = { light: 'daylight', dark: 'graphite' }
+        var id = legacy[theme] || theme
+        var dark = id === 'graphite' || id === 'ocean' || id === 'amoled' || id === 'forest' || id === 'sunset' || id === 'neon' || (id === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (id === 'system') id = dark ? 'graphite' : 'daylight'
         var root = document.documentElement
         root.classList.remove('light', 'dark')
         root.classList.add(dark ? 'dark' : 'light')
         root.setAttribute('data-theme', dark ? 'dark' : 'light')
+        root.setAttribute('data-dtheme', id)
         document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#000000' : '#ffffff')
       } catch (e) {}
     })()
@@ -65,6 +69,6 @@
 <body>
   <div id="app" class="h-full min-h-dvh w-full"></div>
   <noscript>MediaHost needs JavaScript to run.</noscript>
-  <script type="module" src="/assets/app.3ea261aefd.js"></script>
+  <script type="module" src="/assets/app.b30fb20adb.js"></script>
 </body>
 </html>

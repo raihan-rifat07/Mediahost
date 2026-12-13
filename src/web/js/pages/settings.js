@@ -4,6 +4,7 @@ import { button, pageShell, pageHeader, settingSection, settingCard, switchRow, 
 import { toast } from '../ui/toast.js'
 import { confirmBox } from '../ui/modal.js'
 import { settings, gallery, DEFAULTS } from '../store.js'
+import { THEMES } from '../ui/themes.js'
 import { STYLES } from '../format.js'
 import { getHostsSync, getConfigSync } from '../api.js'
 
@@ -16,24 +17,40 @@ const TABS = [
 
 let tab = 'system'
 
+const THEME_SWATCHES = {
+  system: ['#f7f8fa', '#121417', '#0b1724'],
+  daylight: ['#ffffff', '#007aff', '#d6e4ff'],
+  graphite: ['#000000', '#0a84ff', '#2a2e35'],
+  ocean: ['#0b1724', '#4fc3f7', '#1c3247'],
+  amoled: ['#000000', '#bb86fc', '#1a1a1a'],
+  sepia: ['#f6eedf', '#8b5a2b', '#e9ddc8'],
+  forest: ['#0f1a14', '#7bd88f', '#22332a'],
+  sakura: ['#fff7f9', '#c2185b', '#f3e1e6'],
+  sunset: ['#1a1018', '#ff8a65', '#33222e'],
+  lavender: ['#faf8ff', '#6d4bd8', '#e7e2f2'],
+  neon: ['#0b0b12', '#d4ff3a', '#1c1c2a'],
+}
+
+function themePicker() {
+  const current = settings.get('theme')
+  return `<div class="drive-themes">${THEMES.map(t => {
+    const sw = THEME_SWATCHES[t.id] || ['#888', '#aaa', '#ccc']
+    return `<button type="button" data-theme-pick="${t.id}" aria-pressed="${t.id === current}" class="drive-theme-pick">
+      <span class="drive-theme-pick__swatches">${sw.map(c => `<span style="background:${c}"></span>`).join('')}</span>
+      <span class="drive-theme-pick__name">${t.label}</span>
+      <span class="drive-theme-pick__desc">${t.description}</span>
+    </button>`
+  }).join('')}</div>`
+}
+
 function systemTab() {
   return settingSection({
     iconName: 'palette',
     title: 'Appearance',
-    description: 'Choose how PicHost looks on this device.',
+    description: 'Choose how MediaHost looks on this device.',
     body:
       settingCard(
-        selectField({
-          id: 's-theme',
-          title: 'Theme',
-          value: settings.get('theme'),
-          options: [
-            { value: 'system', label: 'Follow system' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ],
-          attrs: 'data-setting="theme"',
-        }),
+        `<div class="flex flex-col gap-3"><div class="text-[0.925rem] font-semibold text-secondary">Theme</div>${themePicker()}</div>`,
       ) +
       settingCard(
         switchRow({ id: 's-notify', title: 'Desktop notifications', description: 'Show a browser notification when an upload batch finishes.', checked: settings.get('notify'), attrs: 'data-setting-bool="notify"' }),
@@ -149,8 +166,8 @@ function render(root) {
   const body = { system: systemTab, upload: uploadTab, security: securityTab, data: dataTab }[tab]()
   root.innerHTML = pageShell(
     pageHeader({ iconName: 'settings', title: 'Settings' }) +
-      `<div class="flex w-full items-center justify-between gap-4 rounded-2xl border border-border-secondary px-6 py-2 shadow-md max-md:grid max-md:grid-cols-4 max-md:gap-1 max-md:p-2">${TABS.map(t => button({ type: 'tab', text: t.label, iconName: t.icon, iconSize: 18, active: tab === t.id, cls: 'max-md:flex-col max-md:gap-1 max-md:px-1! max-md:py-2! max-md:text-xs', attrs: `data-tab="${t.id}"` })).join('')}</div>
-      <div class="relative flex h-full w-full flex-1 items-start justify-center overflow-hidden rounded-2xl border border-border-secondary p-1 shadow-md"><div class="no-scrollbar flex h-full w-full flex-1 flex-col gap-6 overflow-auto p-4 max-md:gap-3 max-md:p-2">${body}</div></div>`,
+      `<div class="drive-card-surface flex w-full items-center justify-between gap-4 px-6 py-2 max-md:grid max-md:grid-cols-4 max-md:gap-1 max-md:p-2">${TABS.map(t => button({ type: 'tab', text: t.label, iconName: t.icon, iconSize: 18, active: tab === t.id, cls: 'max-md:flex-col max-md:gap-1 max-md:px-1! max-md:py-2! max-md:text-xs', attrs: `data-tab="${t.id}"` })).join('')}</div>
+      <div class="relative flex h-full w-full flex-1 items-start justify-center overflow-hidden rounded-[24px] border border-border-secondary p-1 shadow-md"><div class="no-scrollbar flex h-full w-full flex-1 flex-col gap-6 overflow-auto p-4 max-md:gap-3 max-md:p-2">${body}</div></div>`,
   )
 }
 
@@ -161,6 +178,11 @@ export function mount(root) {
   on('click', '[data-tab]', (_, t) => {
     tab = t.dataset.tab
     render(root)
+  })
+  on('click', '[data-theme-pick]', (_, t) => {
+    settings.set({ theme: t.dataset.themePick })
+    render(root)
+    toast.success('Saved')
   })
   on('change', '[data-setting]', (_, t) => {
     const key = t.dataset.setting

@@ -3,7 +3,8 @@ import { icon } from './ui/icons.js'
 import { initTooltips } from './ui/tooltip.js'
 import { toast, syncToastTheme } from './ui/toast.js'
 import { animatePageIn, animateShell } from './ui/motion.js'
-import { settings } from './store.js'
+import { settings, gallery } from './store.js'
+import { applyTheme as applyThemeModule, themeById } from './ui/themes.js'
 import { applyEffect } from './effects/manager.ts'
 import { loadConfig, loadHosts, ApiError } from './api.js'
 import { isMobile } from './kind.js'
@@ -41,15 +42,6 @@ const MOBILE_NAV = [
   { id: 'about', label: 'About', icon: 'info' },
 ]
 
-const THEMES = [
-  { id: 'light', label: 'Light', icon: 'sun' },
-  { id: 'dark', label: 'Dark', icon: 'moon' },
-  { id: 'system', label: 'System', icon: 'monitor' },
-]
-
-const NAV_BASE =
-  'flex h-10 w-full shrink-0 cursor-pointer items-center gap-2.5 rounded-md text-left text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-apple focus-visible:focus-ring'
-
 let unmountPage = null
 let renderToken = 0
 let mql
@@ -57,23 +49,11 @@ let mode = null
 let appConfig = null
 let lastScroll = new WeakMap()
 
+const THEME_CYCLE = ['system', 'daylight', 'graphite']
+
 function applyTheme() {
-  const choice = settings.get('theme')
-  const dark = choice === 'dark' || (choice === 'system' && mql.matches)
-
-  const root = document.documentElement
-
-  root.classList.remove('light', 'dark')
-  root.classList.add(dark ? 'dark' : 'light')
-  root.setAttribute('data-theme', dark ? 'dark' : 'light')
-
+  applyThemeModule(settings.get('theme'), mql.matches)
   syncToastTheme()
-
-  const meta = document.querySelector('meta[name="theme-color"]')
-
-  if (meta) {
-    meta.setAttribute('content', dark ? '#000000' : '#ffffff')
-  }
 }
 
 function parseHash() {
@@ -89,84 +69,27 @@ function parseHash() {
 }
 
 function desktopNavHtml(active) {
-  const collapsed = settings.get('navCollapsed')
+  const current = themeById(settings.get('theme'))
 
   const items = DESKTOP_NAV.map(item => {
     if (item.id === 'spacer') {
-      return '<div class="min-h-4 flex-1" aria-hidden="true"></div>'
+      return '<div class="drive-rail__spacer" aria-hidden="true"></div>'
     }
 
     const isActive = item.id === active
 
-    const state = isActive
-      ? 'bg-accent text-white shadow-sm'
-      : 'text-secondary hover:bg-accent/10 hover:text-main'
-
     return `<button type="button" data-nav="${item.id}" ${
-      collapsed
-        ? `data-tip="${esc(item.label)}" data-tip-placement="right" aria-label="${esc(item.label)}"`
-        : ''
-    } ${
       isActive ? 'aria-current="page"' : ''
-    } class="${NAV_BASE} ${collapsed ? 'justify-center' : 'px-3'} ${state}">
-      ${icon(item.icon, 18, 'shrink-0')}
-      ${
-        collapsed
-          ? ''
-          : `<span class="min-w-0 flex-1 truncate">${item.label}</span>`
-      }
+    } class="drive-rail__item">
+      ${icon(item.icon, 22, 'shrink-0')}
+      <span>${item.label}</span>
     </button>`
   }).join('')
 
-  const current = settings.get('theme')
-  const currentTheme = THEMES.find(t => t.id === current) || THEMES[0]
-
-  const themeControl = collapsed
-    ? `<button type="button" data-theme-cycle data-tip="Theme: ${current}" data-tip-placement="right" aria-label="Toggle theme" class="flex size-10 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors duration-fast ease-apple hover:bg-accent/10 hover:text-main focus-visible:focus-ring">${icon(currentTheme.icon, 18)}</button>`
-    : `<div role="radiogroup" aria-label="Theme" class="flex h-10 w-full min-w-0 flex-1 items-center gap-0.5 rounded-lg border border-border-secondary p-1">
-      ${THEMES.map(
-        t =>
-          `<button type="button" role="radio" aria-checked="${t.id === current}" aria-label="${t.label}" data-tip="${t.label}" data-theme="${t.id}" class="flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md transition-[color,background-color,box-shadow] duration-fast ease-apple focus-visible:focus-ring ${
-            t.id === current
-              ? 'bg-bg-tertiary text-accent shadow-sm'
-              : 'text-tertiary hover:bg-bg-tertiary/60 hover:text-main'
-          }">${icon(t.icon, 16, 'shrink-0')}</button>`,
-      ).join('')}
-    </div>`
-
-  return `<nav aria-label="Main navigation" class="flex shrink-0 flex-col overflow-hidden border-r border-border-secondary bg-bg-secondary transition-[width] duration-medium ease-apple ${
-    collapsed ? 'w-[60px]' : 'w-[176px]'
-  }">
-    <div class="flex h-[52px] shrink-0 items-center gap-2 px-2 ${
-      collapsed ? 'justify-center' : 'justify-between pl-4'
-    }">
-      ${
-        collapsed
-          ? ''
-          : `<div class="flex min-w-0 items-center gap-1.5"><span class="truncate text-base font-bold tracking-tight text-main">MediaHost</span></div>`
-      }
-      <button type="button" data-collapse data-tip="${
-        collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'
-      }" data-tip-placement="${
-        collapsed ? 'right' : 'bottom'
-      }" aria-label="${
-        collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'
-      }" aria-expanded="${!collapsed}" class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary transition-colors duration-fast ease-apple hover:bg-accent/10 hover:text-main focus-visible:focus-ring">
-        ${icon(collapsed ? 'panelLeftOpen' : 'panelLeftClose', 18)}
-      </button>
-    </div>
-
-    <div class="no-scrollbar flex min-h-0 flex-1 scroll-py-4 flex-col gap-0.5 overflow-y-auto scroll-fade-y p-2">
-      ${items}
-    </div>
-
-    <div class="flex shrink-0 gap-1 border-t border-border-secondary p-2 ${
-      collapsed ? 'flex-col items-center' : 'items-center'
-    }">
-      <div class="${collapsed ? '' : 'min-w-0 flex-1'}">
-        ${themeControl}
-      </div>
-    </div>
+  return `<nav aria-label="Main navigation" class="drive-rail">
+    <div class="drive-rail__logo"><img src="/assets/logo.png" width="34" height="34" alt="MediaHost" class="pointer-events-none select-none" /></div>
+    ${items}
+    <button type="button" data-theme-cycle data-tip="Theme: ${current.label}" data-tip-placement="right" aria-label="Theme: ${current.label}" class="drive-rail__theme">${icon(current.dark ? 'moon' : 'sun', 20, 'shrink-0')}<span>Theme</span></button>
   </nav>`
 }
 
@@ -191,48 +114,35 @@ function mobileNavHtml(active) {
   </nav>`
 }
 
-function desktopTitleBar() {
-  return `<div class="fixed inset-x-0 top-0 z-1000 h-[32px] border-b border-b-border/40 bg-bg-secondary">
-    <div class="flex h-full items-center justify-between gap-3 px-4">
-      <div class="flex items-center gap-2 text-accent">
-        <img src="/assets/logo.png" width="24" height="24" alt="" class="pointer-events-none select-none" />
-        <span class="text-xs font-semibold text-secondary">MediaHost</span>
-      </div>
+function floatingHeaderHtml() {
+  return `<header class="drive-header">
+    <div class="drive-header__brand"><img src="/assets/logo.png" width="26" height="26" alt="" class="pointer-events-none select-none" /><span>MediaHost</span></div>
+    <div class="drive-header__sync"><span class="dot"></span><span id="sync-pill-text">Saved locally</span></div>
+    <div class="drive-header__spacer"></div>
+    <div class="flex items-center gap-2" id="title-actions"></div>
+    <button type="button" data-nav="upload" data-header-upload class="drive-header__upload">${icon('upload', 16)}Upload</button>
+    <div class="drive-header__progress" id="title-progress" style="display:none"><div id="title-progress-bar" style="width:0%"></div></div>
+  </header>`
+}
 
-      <div id="title-progress" class="hidden flex-1 items-center justify-center">
-        <div class="flex w-full max-w-[600px] min-w-[100px] items-center gap-2">
-          <div class="h-[14px] w-full flex-1 overflow-hidden rounded-sm bg-border">
-            <div id="title-progress-bar" class="h-full rounded-sm bg-success transition-all duration-300 ease-in-out" style="width:0%"></div>
-          </div>
-          <span id="title-progress-text" class="min-w-[35px] text-[11px] text-secondary">0%</span>
-        </div>
-      </div>
-
-      <div class="ml-auto flex items-center gap-2" id="title-actions"></div>
-    </div>
-  </div>`
+function updateSyncPill() {
+  const el = $('#sync-pill-text')
+  if (!el) return
+  gallery.all().then(list => {
+    el.textContent = list.length ? `Saved locally · ${list.length} image${list.length === 1 ? '' : 's'}` : 'Saved locally'
+  }).catch(() => {
+    el.textContent = 'Saved locally'
+  })
 }
 
 function mobileTopBar(active) {
-  const current = settings.get('theme')
-  const next = THEMES.find(t => t.id === current) || THEMES[0]
+  const current = themeById(settings.get('theme'))
 
-  return `<header class="mobile-topbar">
-    <img src="/assets/logo.png" width="36" height="36" alt="" class="pointer-events-none shrink-0 select-none" />
-
-    <div class="min-w-0 flex-1">
-      <div id="mobile-title" class="truncate text-[17px] leading-tight font-bold tracking-tight text-main">
-        ${TITLES[active]}
-      </div>
-    </div>
-
-    <div class="flex items-center gap-1" id="title-actions">
-      <button type="button" data-theme-cycle aria-label="Theme: ${current}" class="flex size-10 cursor-pointer items-center justify-center rounded-full text-secondary transition-colors duration-fast ease-apple active:bg-accent/10">
-        ${icon(next.icon, 20)}
-      </button>
-    </div>
-
-    <div class="mobile-topbar__progress" id="mobile-progress"></div>
+  return `<header class="drive-mobilebar">
+    <img src="/assets/logo.png" width="30" height="30" alt="" class="pointer-events-none shrink-0 select-none" />
+    <div id="mobile-title" class="drive-mobilebar__title">${TITLES[active]}</div>
+    <button type="button" data-theme-cycle aria-label="Theme: ${current.label}" class="drive-mobilebar__theme">${icon(current.dark ? 'moon' : 'sun', 20)}</button>
+    <div class="drive-mobilebar__progress" id="mobile-progress" style="width:0"></div>
   </header>`
 }
 
@@ -241,13 +151,7 @@ function renderTitleActions() {
 
   if (!box || !appConfig?.authRequired) return
 
-  const lock = `<button type="button" data-lock data-tip="Lock" data-tip-placement="bottom" aria-label="Lock" class="${
-    mode === 'mobile'
-      ? 'flex size-10 items-center justify-center rounded-full text-secondary active:bg-danger/10'
-      : 'flex h-[20px] w-[28px] items-center justify-center rounded-sm text-secondary hover:bg-danger/85 hover:text-white'
-  } cursor-pointer border-0 bg-transparent transition-all duration-fast ease-standard">
-    ${icon('lock', mode === 'mobile' ? 20 : 14)}
-  </button>`
+  const lock = `<button type="button" data-lock data-tip="Lock" data-tip-placement="bottom" aria-label="Lock" class="flex size-10 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-secondary transition-colors duration-fast ease-apple hover:bg-danger/10 hover:text-danger">${icon('lock', 18)}</button>`
 
   box.insertAdjacentHTML('afterbegin', lock)
 }
@@ -258,14 +162,8 @@ function updateProgress(pct) {
   const wrap = $('#title-progress')
 
   if (wrap) {
-    wrap.classList.toggle('hidden', !visible)
-    wrap.classList.toggle('flex', visible)
-
-    const bar = $('#title-progress-bar')
-    const text = $('#title-progress-text')
-
-    if (bar) bar.style.width = `${pct}%`
-    if (text) text.textContent = `${Math.round(pct)}%`
+    wrap.style.display = visible ? '' : 'none'
+    $('#title-progress-bar').style.width = `${pct}%`
   }
 
   const bar = $('#mobile-progress')
@@ -299,21 +197,16 @@ function renderShell() {
 
   mode = isMobile() ? 'mobile' : 'desktop'
 
-  app.innerHTML =
-    mode === 'mobile'
-      ? `<div id="main" class="app-mobile relative flex overflow-hidden bg-bg">
-          ${mobileTopBar(active)}
-          <main id="page-root" class="relative z-1 no-scrollbar h-full min-w-0 flex-1 overflow-auto bg-bg-secondary"></main>
-          <div id="nav-slot" class="contents"></div>
-        </div>`
-      : `<div id="main" class="app-desktop relative flex overflow-hidden bg-bg">
-          ${desktopTitleBar()}
-          <div id="nav-slot" class="contents"></div>
-          <main id="page-root" class="relative z-1 no-scrollbar h-full flex-1 overflow-auto bg-bg-secondary"></main>
-        </div>`
+  if (mode === 'mobile') {
+    app.innerHTML = `<div id="main" class="app-mobile drive-shell relative flex overflow-hidden bg-bg">${mobileTopBar(active)}<main id="page-root" class="relative z-1 no-scrollbar h-full min-w-0 flex-1 overflow-auto bg-bg-secondary"></main><div id="nav-slot" class="contents"></div></div>`
+  } else {
+    app.innerHTML = `<div id="main" class="app-desktop drive-shell relative flex overflow-hidden bg-bg"><div id="nav-slot" class="contents"></div><div class="flex min-w-0 flex-1 flex-col overflow-hidden"><div id="header-slot"></div><main id="page-root" class="relative z-1 no-scrollbar h-full min-w-0 flex-1 overflow-auto bg-bg-secondary"></main></div></div>`
+    $('#header-slot').innerHTML = floatingHeaderHtml()
+  }
 
   refreshNav()
   renderTitleActions()
+  updateSyncPill()
 
   animateShell($('#nav-slot'))
 }
@@ -349,6 +242,7 @@ async function showPage() {
     animatePageIn(root)
 
     refreshNav()
+    updateSyncPill()
 
     const nav = $('.floating-nav')
 
@@ -394,26 +288,18 @@ function bindShell() {
     location.hash = `#/${id}`
   })
 
-  delegate(app, 'click', '[data-collapse]', () => {
-    settings.set({
-      navCollapsed: !settings.get('navCollapsed'),
-    })
-  })
-
-  delegate(app, 'click', '[data-theme]', (_, el) => {
-    settings.set({
-      theme: el.dataset.theme,
-    })
-  })
-
   delegate(app, 'click', '[data-theme-cycle]', () => {
-    const order = ['light', 'dark', 'system']
+    const current = settings.get('theme')
+    const idx = THEME_CYCLE.indexOf(current)
+    settings.set({ theme: THEME_CYCLE[(idx + 1) % THEME_CYCLE.length] })
+  })
 
-    settings.set({
-      theme: order[
-        (order.indexOf(settings.get('theme')) + 1) % order.length
-      ],
-    })
+  delegate(app, 'click', '[data-header-upload]', () => {
+    if (parseHash().name === 'upload') {
+      const input = $('#file-input')
+      if (input) return input.click()
+    }
+    location.hash = '#/upload'
   })
 
   delegate(app, 'click', '[data-lock]', () => {
@@ -560,20 +446,21 @@ async function boot() {
   bindShell()
 
   bus.on('progress', updateProgress)
+  bus.on('gallery', updateSyncPill)
 
   bus.on('settings', () => {
     applyTheme()
     applyEffect(settings.get('fxEffect'), settings.get('fxDensity'))
     refreshNav()
+    updateSyncPill()
 
-    const cycle = $('.mobile-topbar [data-theme-cycle]')
+    const cycle = $('.drive-mobilebar [data-theme-cycle]')
 
     if (cycle) {
-      const current = settings.get('theme')
-      const theme = THEMES.find(t => t.id === current) || THEMES[0]
+      const currentTheme = themeById(settings.get('theme'))
 
-      cycle.innerHTML = icon(theme.icon, 20)
-      cycle.setAttribute('aria-label', `Theme: ${current}`)
+      cycle.innerHTML = icon(currentTheme.dark ? 'moon' : 'sun', 20)
+      cycle.setAttribute('aria-label', `Theme: ${currentTheme.label}`)
     }
   })
 

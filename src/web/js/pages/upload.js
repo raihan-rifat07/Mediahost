@@ -81,7 +81,7 @@ function headerHtml() {
   const favorites = (settings.get('favorites') || []).map(hostById).filter(Boolean)
   const inFav = host && favorites.some(h => h.id === host.id)
   const thumbOn = settings.get('thumbnail')
-  return `<div class="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-secondary px-6 py-4 shadow-sm max-md:flex-col max-md:items-stretch max-md:p-4">
+  return `<div class="drive-card-surface flex w-full flex-wrap items-center justify-between gap-4 px-6 py-4 max-md:flex-col max-md:items-stretch max-md:p-4">
     <div class="flex max-w-[calc(100%-300px)] flex-1 flex-wrap items-center gap-2 max-md:order-1 max-md:max-w-full">
       <button id="provider-btn" data-tip="Click to open picbeds settings" class="provider-button group/provider flex w-auto min-w-[150px] shrink-0 cursor-pointer items-center gap-3 rounded-lg bg-bg-secondary px-4 py-2 font-[inherit] shadow-sm duration-fast ease-standard hover:-translate-y-px hover:bg-accent/30 hover:text-white hover:shadow-sm focus-visible:focus-ring max-xs:w-full max-xs:min-w-[100px]">
         <div class="flex flex-1 flex-col items-start">
@@ -115,7 +115,7 @@ function uploadCard() {
 }
 
 function quickActions() {
-  return `<div class="flex w-full flex-col flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-secondary px-6 py-4 shadow-sm max-md:items-stretch max-md:p-4">
+  return `<div class="drive-card-surface flex w-full flex-col flex-wrap items-center justify-between gap-2 px-6 py-4 max-md:items-stretch max-md:p-4">
     <div class="flex w-full flex-1 flex-row flex-wrap items-center justify-center gap-4 max-md:gap-3 max-md:px-5">
       <button id="clip-btn" type="button" class="group relative flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 border-border/20 bg-bg-secondary px-4 py-3.5 text-left font-[inherit] duration-medium ease-standard hover:translate-y-[-2px] hover:bg-accent/30 hover:shadow-md focus-visible:focus-ring max-xs:px-3.5 max-xs:py-3">${icon('clipboard', 15, 'shrink-0 text-accent group-hover:text-white')}<span class="text-sm font-medium text-secondary group-hover:text-white">Clipboard</span></button>
       <button id="url-btn" type="button" class="group relative flex flex-1 cursor-pointer items-center gap-2 rounded-lg border-2 border-border/20 bg-bg-secondary px-4 py-3.5 text-left font-[inherit] duration-medium ease-standard hover:translate-y-[-2px] hover:bg-accent/30 hover:shadow-md focus-visible:focus-ring max-xs:px-3.5 max-xs:py-3">${icon('link', 15, 'shrink-0 text-accent group-hover:text-white')}<span class="text-sm font-medium text-secondary group-hover:text-white">URL Upload</span></button>
@@ -132,7 +132,7 @@ function optionsCard() {
     return `<button type="button" data-style="${s.id}" data-tip="${esc(tip)}" data-active="${style === s.id}" class="flex-1 cursor-pointer rounded-md border border-border-secondary bg-bg-secondary px-1 py-1 font-['SF_Mono',Monaco,'Cascadia_Code','Roboto_Mono',Consolas,'Courier_New',monospace] text-[0.7rem] font-medium text-secondary duration-fast ease-standard hover:bg-accent/30 hover:text-white focus-visible:focus-ring data-[active=true]:border-accent data-[active=true]:bg-accent data-[active=true]:text-white">${s.label}</button>`
   }).join('')
   const seg = (id, val, label, on) => `<button type="button" data-${id}="${val}" data-active="${on}" class="flex-1 cursor-pointer border-0 bg-transparent py-1 font-[inherit] text-xs font-medium text-secondary duration-fast ease-standard hover:bg-accent/30 hover:text-white focus-visible:focus-ring data-[active=true]:bg-accent data-[active=true]:text-white"><span>${label}</span></button>`
-  return `<div class="flex w-full flex-row flex-wrap items-center justify-between gap-0 rounded-2xl border-2 border-border/20 px-6 py-4 shadow-sm max-md:flex-col max-md:items-stretch max-md:p-4">
+  return `<div class="drive-card-surface flex w-full flex-row flex-wrap items-center justify-between gap-0 px-6 py-4 max-md:flex-col max-md:items-stretch max-md:p-4">
     <div class="flex w-full flex-row gap-2 p-2 max-sm:flex-col">
       <div class="flex flex-1 flex-col gap-3">
         <label class="m-0 text-xs font-medium text-secondary">Output Format</label>
@@ -169,7 +169,7 @@ function resultRow(task) {
     body = `<div class="mt-2 flex items-start justify-between gap-3 rounded-md bg-danger/10 px-3 py-2 text-xs text-danger"><span class="min-w-0 wrap-anywhere">${esc(task.error)}</span><button type="button" data-retry="${task.id}" class="shrink-0 cursor-pointer rounded px-2 py-0.5 font-semibold hover:bg-danger/20">Retry</button></div>`
   }
   const badge = { queued: ['Pending', 'bg-bg-tertiary text-secondary'], uploading: ['Uploading...', 'bg-accent/10 text-accent'], done: ['Completed', 'bg-success/10 text-success'], error: ['Failed', 'bg-danger/10 text-danger'] }[status]
-  return `<div class="flex items-start gap-3 rounded-xl border border-border bg-bg-secondary p-3 shadow-sm" data-task="${task.id}">
+  return `<div class="flex items-start gap-3 rounded-[20px] border border-border bg-bg-secondary p-3 shadow-sm" data-task="${task.id}">
     <span class="file-tile flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-secondary">${previewHtml(task)}</span>
     <div class="min-w-0 flex-1">
       <div class="flex items-center justify-between gap-3"><span class="min-w-0 truncate text-sm font-semibold text-main" title="${esc(task.name)}">${esc(task.name)}</span><span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge[1]}">${badge[0]}</span></div>
@@ -185,7 +185,7 @@ function resultsHtml() {
   // failed files are shown in the dropzone queue above, with Retry there.
   const done = tasks.filter(t => t.status === 'done')
   if (!done.length) return ''
-  return `<div class="flex w-full flex-col gap-3 rounded-2xl border border-border-secondary px-6 py-4 shadow-sm max-md:p-4">
+  return `<div class="drive-card-surface flex w-full flex-col gap-3 px-6 py-4 max-md:p-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2 text-sm font-semibold text-main">${icon('images', 18, 'text-accent')}Results<span class="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent tabular-nums">${done.length}</span></div>
       <div class="flex gap-2">
@@ -219,7 +219,7 @@ function mountDropzoneIntoPage() {
 
 function renderAll() {
   if (!pageRoot) return
-  pageRoot.innerHTML = `<div class="relative no-scrollbar flex h-full w-full items-center justify-center">
+  pageRoot.innerHTML = `<div class="drive-upload relative no-scrollbar flex h-full w-full items-center justify-center">
     <div class="relative z-1 no-scrollbar flex h-full w-full flex-col items-center justify-start gap-6 overflow-auto rounded-xl border-none p-6 shadow-sm max-md:gap-4 max-md:p-4">
       ${headerHtml()}
       ${uploadCard()}

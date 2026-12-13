@@ -29,7 +29,7 @@ export function pageShell(inner) {
 }
 
 export function pageHeader({ iconName, title, subtitle = '', actions = '' }) {
-  return `<header class="flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-secondary px-6 py-2 shadow-md max-md:gap-3 max-md:px-4 max-md:py-2">
+  return `<header class="drive-card-surface flex w-full flex-wrap items-center justify-between gap-4 px-6 py-2 max-md:gap-3 max-md:px-4 max-md:py-2">
     <div class="flex min-w-0 flex-1 items-center gap-4 p-1">
       ${icon(iconName, 24, 'shrink-0 text-accent max-md:hidden')}
       <div class="min-w-0">
@@ -42,7 +42,7 @@ export function pageHeader({ iconName, title, subtitle = '', actions = '' }) {
 }
 
 export function settingSection({ iconName, title, description = '', body, single = false }) {
-  return `<section class="w-full rounded-lg border border-border bg-bg-secondary p-6 shadow-sm max-md:p-4">
+  return `<section class="w-full rounded-[24px] border border-border bg-bg-secondary p-6 shadow-sm max-md:p-4">
     <div class="mb-2 flex items-start gap-3">
       <div class="mb-2 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-accent text-white">${icon(iconName, 18)}</div>
       <div class="min-w-0 wrap-break-word">
@@ -55,7 +55,7 @@ export function settingSection({ iconName, title, description = '', body, single
 }
 
 export function settingCard(body, p1 = false) {
-  return `<div class="relative min-w-0 rounded-lg border border-border bg-bg-secondary shadow-sm ${p1 ? 'p-1' : 'p-4'}">${body}</div>`
+  return `<div class="relative min-w-0 rounded-[20px] border border-border bg-bg-secondary shadow-sm ${p1 ? 'p-1' : 'p-4'}">${body}</div>`
 }
 
 export function switchRow({ id, title, description = '', checked, attrs = '' }) {

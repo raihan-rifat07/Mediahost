@@ -52,11 +52,15 @@
       try {
         var raw = JSON.parse(localStorage.getItem('pichost.settings') || '{}')
         var theme = raw.theme || 'system'
-        var dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var legacy = { light: 'daylight', dark: 'graphite' }
+        var id = legacy[theme] || theme
+        var dark = id === 'graphite' || id === 'ocean' || id === 'amoled' || id === 'forest' || id === 'sunset' || id === 'neon' || (id === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (id === 'system') id = dark ? 'graphite' : 'daylight'
         var root = document.documentElement
         root.classList.remove('light', 'dark')
         root.classList.add(dark ? 'dark' : 'light')
         root.setAttribute('data-theme', dark ? 'dark' : 'light')
+        root.setAttribute('data-dtheme', id)
         document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#000000' : '#ffffff')
       } catch (e) {}
     })()

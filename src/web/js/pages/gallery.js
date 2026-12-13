@@ -170,7 +170,7 @@ function toolbar(total, list) {
   const hostIds = [...new Map(items.map(i => [i.host, i.hostName || i.host])).entries()]
   const tab = (attr, val, iconName, text, on) =>
     button({ type: 'tab', iconName, iconSize: 14, text, active: on, cls: 'h-full px-2.5! py-0!', attrs: `${attr}="${val}"` })
-  return `<div class="flex w-full flex-col gap-3 rounded-2xl border border-border-secondary px-4 py-3 shadow-md">
+  return `<div class="drive-card-surface flex w-full flex-col gap-3 px-4 py-3">
     <div class="flex w-full flex-wrap items-center gap-2">
       <div id="gst-slot" class="gst-slot w-full"></div>
     </div>
@@ -228,6 +228,44 @@ function toolbar(total, list) {
   </div>`
 }
 
+const SEG_COLORS = { image: '#007aff', video: '#34c759', audio: '#af52de', file: '#8e8e93' }
+
+function storageCard() {
+  const total = items.reduce((sum, i) => sum + (i.size || 0), 0)
+  const byKind = {}
+  for (const item of items) {
+    const k = kindOfItem(item)
+    byKind[k] = (byKind[k] || 0) + (item.size || 0)
+  }
+  const segs = Object.entries(byKind)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<span style="width:${total ? (v / total) * 100 : 0}%;background:${SEG_COLORS[k] || '#8e8e93'}" title="${esc(KIND_LABEL[k] || k)}"></span>`)
+    .join('')
+  const legend = Object.entries(byKind)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<span class="key"><span class="swatch" style="background:${SEG_COLORS[k] || '#8e8e93'}"></span>${esc(KIND_LABEL[k] || k)} ${formatSize(v)}</span>`)
+    .join('')
+  return `<section class="drive-storage" aria-label="Storage">
+    <div class="drive-storage__head"><strong>${formatSize(total)}</strong><span>used · ${items.length} image${items.length === 1 ? '' : 's'} · saved in this browser</span></div>
+    <div class="drive-storage__bar">${segs || '<span style="width:100%;background:var(--color-background-tertiary)"></span>'}</div>
+    <div class="drive-storage__legend">${legend || '<span class="key">Nothing saved yet</span>'}</div>
+  </section>`
+}
+
+function folderPills() {
+  const hosts = [...new Map(items.map(i => [i.host, { name: i.hostName || i.host, count: 0 }])).entries()]
+  for (const item of items) {
+    const h = hosts.find(([id]) => id === item.host)
+    if (h) h[1].count += 1
+  }
+  if (!hosts.length) return ''
+  return `<section class="w-full" aria-label="PicBeds"><div class="mb-2 text-left text-sm font-semibold text-secondary">PicBeds</div><div class="drive-folders">${hosts
+    .map(([id, h]) => `<button type="button" data-host-filter="${id}" aria-pressed="${state.hosts.has(id)}" class="drive-folder-pill"><span class="drive-folder-pill__icon">${icon('folder', 16)}</span><span>${esc(h.name)}</span><span class="drive-folder-pill__count">${h.count}</span></button>`)
+    .join('')}</div></section>`
+}
+
 function selectionBar(list) {
   const count = selected.size
   const all = list.length > 0 && list.every(i => selected.has(i.id))
@@ -253,7 +291,7 @@ function card(item) {
   const on = selected.has(item.id)
   const act = (name, iconName, tip) =>
     `<button type="button" data-act="${name}" data-id="${item.id}" data-tip="${tip}" aria-label="${tip}" class="flex size-7 cursor-pointer items-center justify-center rounded-md bg-bg-secondary/90 text-secondary shadow-sm backdrop-blur-sm transition-all duration-fast ease-apple hover:bg-accent hover:text-white">${icon(iconName, 14)}</button>`
-  return `<div class="group/card relative flex aspect-[5/6] w-full flex-col overflow-hidden rounded-lg border bg-bg-secondary shadow-sm transition-all duration-fast ease-apple hover:shadow-md ${on ? 'border-accent ring-2 ring-accent/40' : 'border-border hover:border-accent/60'}">
+  return `<div class="drive-card group/card relative flex aspect-[5/6] w-full flex-col overflow-hidden rounded-lg border bg-bg-secondary shadow-sm transition-all duration-fast ease-apple hover:shadow-md ${on ? 'border-accent ring-2 ring-accent/40' : 'border-border hover:border-accent/60'}">
     <div data-open="${item.id}" role="button" tabindex="0" aria-label="Open: ${esc(item.fileName)}" class="relative flex min-h-0 flex-1 cursor-pointer items-center justify-center overflow-hidden bg-bg-tertiary focus-visible:focus-ring">
       ${mediaThumb(item, { large: true })}
       ${on ? '<div class="pointer-events-none absolute inset-0 bg-accent/10" aria-hidden="true"></div>' : ''}
@@ -263,9 +301,9 @@ function card(item) {
       <span class="flex h-[28px] w-[28px] items-center justify-center rounded-md bg-bg-secondary/90 shadow-sm backdrop-blur-sm transition-all duration-fast ease-apple peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" aria-hidden="true">${on ? icon('check', 16, 'text-white', 3) : '<span class="h-[16px] w-[16px] rounded-sm border-2 border-accent/60"></span>'}</span>
     </label>
     <div class="absolute top-2 right-2 z-1 flex gap-1 opacity-0 transition-opacity duration-fast ease-apple focus-within:opacity-100 group-hover/card:opacity-100">${act('copy', 'clipboard', 'Copy')}${act('edit', 'edit', 'Edit')}${act('delete', 'trash', 'Delete')}</div>
-    <div class="flex shrink-0 flex-col border-t border-border-secondary px-2 py-1.5">
+    <div class="drive-card__meta">
       <span class="truncate text-xs font-medium text-main" title="${esc(item.fileName)}">${esc(item.fileName)}</span>
-      <span class="truncate text-[10px] text-secondary">${esc(item.hostName || item.host)} · ${formatSize(item.size)}</span>
+      <span class="flex items-center justify-between gap-2 truncate text-[10px] text-secondary"><span class="truncate">${esc(item.hostName || item.host)} · ${formatSize(item.size)}</span><span class="drive-card__badge">${icon('checkCircle', 12)}Saved</span></span>
     </div>
   </div>`
 }
@@ -334,8 +372,10 @@ function render() {
   const subtitle = hasFilters() ? `${list.length} of ${items.length} images` : `${items.length} image${items.length === 1 ? '' : 's'}`
   root.innerHTML = pageShell(
     pageHeader({ iconName: 'images', title: 'Gallery', subtitle, actions: button({ type: 'secondary', iconName: 'refresh', text: 'Refresh', loading: !loaded, attrs: 'data-refresh' }) }) +
+      storageCard() +
+      folderPills() +
       toolbar(items.length, list) +
-      `<section class="flex min-h-[240px] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border-secondary shadow-md" aria-label="Gallery">${selectionBar(list)}<div data-scroll class="flex min-h-0 flex-1 flex-col overflow-auto p-4">${content(list)}</div></section>`,
+      `<section class="flex min-h-[240px] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-border-secondary shadow-md" aria-label="Gallery">${selectionBar(list)}<div data-scroll class="flex min-h-0 flex-1 flex-col overflow-auto p-4">${content(list)}</div></section>`,
   )
   mountGst()
   if (gstFocused && gst) {
@@ -393,6 +433,7 @@ function lightbox(list, startIndex) {
         host.innerHTML = `<div class="flex flex-col gap-3 p-4">
           <div class="relative flex h-[min(60vh,560px)] items-center justify-center overflow-hidden rounded-lg border border-border-secondary bg-bg-secondary">
             ${lightboxMedia(item)}
+            <button type="button" data-lb-close aria-label="Close preview" class="drive-close-pill">${icon('x', 16)}<span>Close preview (Esc)</span></button>
             ${index > 0 ? `<button type="button" data-lb-prev aria-label="Previous" class="absolute left-3 flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-surface-elevated text-main shadow-md hover:bg-accent hover:text-white">${icon('chevronLeft', 20)}</button>` : ''}
             ${index < list.length - 1 ? `<button type="button" data-lb-next aria-label="Next" class="absolute right-3 flex size-10 cursor-pointer items-center justify-center rounded-full border border-border bg-surface-elevated text-main shadow-md hover:bg-accent hover:text-white">${icon('chevronRight', 20)}</button>` : ''}
           </div>
@@ -407,6 +448,7 @@ function lightbox(list, startIndex) {
         </div>`
       }
       host.addEventListener('click', async event => {
+        if (event.target.closest('[data-lb-close]')) return api.close()
         if (event.target.closest('[data-lb-prev]')) {
           index -= 1
           paint()
