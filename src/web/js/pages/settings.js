@@ -43,6 +43,28 @@ function systemTab() {
         switchRow({ id: 's-copy', title: 'Copy links automatically', description: 'Copy the formatted links to the clipboard when uploads complete.', checked: settings.get('autoCopy'), attrs: 'data-setting-bool="autoCopy"' }),
         true,
       ),
+  }) +
+  settingSection({
+    iconName: 'sparkles',
+    title: 'Background effects',
+    description: 'Falling petals or snow over the whole app. One effect at a time; off by default.',
+    body:
+      settingCard(
+        selectField({
+          id: 's-fx',
+          title: 'Effect',
+          value: settings.get('fxEffect'),
+          options: [
+            { value: 'off', label: 'Off' },
+            { value: 'sakura', label: 'Sakura rain' },
+            { value: 'snow', label: 'Snowdust' },
+          ],
+          attrs: 'data-setting="fxEffect"',
+        }),
+      ) +
+      settingCard(
+        `<div class="flex flex-col"><label for="s-fx-density" class="mb-1 flex items-center justify-between text-sm font-semibold text-secondary"><span>Density</span><span id="s-fx-density-val" class="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent tabular-nums">${settings.get('fxDensity')}</span></label><input id="s-fx-density" type="range" min="20" max="100" step="1" value="${settings.get('fxDensity')}" data-fx-density class="mt-2 h-[4px] w-full cursor-pointer appearance-none rounded-[2px] bg-(--color-background-tertiary) outline-none focus-visible:focus-ring [&::-webkit-slider-thumb]:h-[16px] [&::-webkit-slider-thumb]:w-[16px] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent" /><p class="m-0 mt-2 text-xs text-secondary">How many petals or snowflakes fall at once (20–100).</p></div>`,
+      ),
   })
 }
 
@@ -161,6 +183,10 @@ export function mount(root) {
     $('#s-jobs-val', root).textContent = t.value
   })
   on('change', '[data-jobs]', (_, t) => settings.set({ jobs: Number(t.value) }))
+  on('input', '[data-fx-density]', (_, t) => {
+    $('#s-fx-density-val', root).textContent = t.value
+  })
+  on('change', '[data-fx-density]', (_, t) => settings.set({ fxDensity: Number(t.value) }))
   on('click', '[data-toggle-password]', (_, t) => {
     const input = $(`#${t.dataset.togglePassword}`, root)
     const show = input.type === 'password'

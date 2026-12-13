@@ -1,0 +1,8 @@
+/**
+ * Vendored from snowdust (https://github.com/neetikapaliwal98/snowdust).
+ * Copyright (c) 2026 neetikapaliwal98. MIT License.
+ * Local copy — no npm dependency.
+ */
+// 64x64 crystal snowflake mask (4 opacity levels), embedded so the package has no extra files.
+export const FLAKE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgMAAADXB5lNAAAADFBMVEX////////////////1pQ5zAAAABHRSTlMAVar/oA4xLwAAAq1JREFUeNp1lN9LU2EYx7/ndTtzW7WJWJtKI9hFP3TntiDZMagoL9pNECQVJF3UxRQigqCdmwzahUGQN4FdiFGGDiqwUs/sLziihJDBLJfKhE2Zdnb27n26mJJn4HvzvHx4eXh4nufzAvsc6XkNqCvsXNhOdNTXgICrBvjJnsLjNdttIDRX0G3AV7YqNsCIirakQsOi7UVYEU5b4VOu7TuaLUXj5qhxn1WZrDmZ+LBJxrTLAOqA+qTT7b/sXrr7+ERT7jsgXTRIU4hKjH485WCIaA3Ale7SA8JHBwBEf/8Sx/1HMk63fpM4gMjXDTEFndw+0i0TgJIvktmWKEVcRGsxAM44T2SioeK0RFQEGMop9jqLtJx5k855hwF4KH99aJwqPkHDOgegiEEiETJDRE+aJgAoy9Cp4quEiPKGH4BDviqo4l3WxSiZAAMPvptMsbPrkAJwAA7AzwNBlP1judW2gwAD8oWx+ZTq1Ly6OQkwgBdmRg6dae7LRq1r1f4lvUvLISF3FmO7HZSLMUU45UwngDoA6Ji/celY6+KXl1sGAHhGMi2Uy4rSuRWzOlcydRo37pW/EQcYUEhLankBPkcQVQBVpk/p8EYqjNVqHXPg0/PuIY4XhR4AzapEf9pO0fmTpHk4AKUUp/5IObd2mkg3AbQQ5Z4pRCJMZMXAkO2l3m10C+0nwUoBQMjyGh1xcdTFHwkVABNvE4UwUb/vc4gKALzl1emH0AU80YG8CYbGMQPvgzFqt9T0ghMMDV3qTKv8anOAqziwAkDeMEkbXNkSs5ScVcFgNaz3SrfLeh9NckpX3XFLlKskjDDT/m9h0tSNwJ49rXTxuLp3c3sUccHuIFHGBrxEfEe+amj8C5dND2nRsjsnd5m37MRXqdGU17rPirvO75LDE/t8E/8AiBpARnds+QIAAAAASUVORK5CYII=';

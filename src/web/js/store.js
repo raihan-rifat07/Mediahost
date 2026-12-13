@@ -14,6 +14,8 @@ export const DEFAULTS = {
   thumbnail: false,
   autoCopy: true,
   notify: false,
+  fxEffect: 'off',
+  fxDensity: 60,
   navCollapsed: false,
   viewMode: 'grid',
   density: 'comfortable',

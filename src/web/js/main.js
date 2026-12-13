@@ -4,6 +4,7 @@ import { initTooltips } from './ui/tooltip.js'
 import { toast, syncToastTheme } from './ui/toast.js'
 import { animatePageIn, animateShell } from './ui/motion.js'
 import { settings } from './store.js'
+import { applyEffect } from './effects/manager.ts'
 import { loadConfig, loadHosts, ApiError } from './api.js'
 import { isMobile } from './kind.js'
 
@@ -523,6 +524,7 @@ async function boot() {
   mql.addEventListener('change', applyTheme)
 
   applyTheme()
+  applyEffect(settings.get('fxEffect'), settings.get('fxDensity'))
   initTooltips()
 
   try {
@@ -561,6 +563,7 @@ async function boot() {
 
   bus.on('settings', () => {
     applyTheme()
+    applyEffect(settings.get('fxEffect'), settings.get('fxDensity'))
     refreshNav()
 
     const cycle = $('.mobile-topbar [data-theme-cycle]')
